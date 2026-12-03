@@ -256,8 +256,8 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
                         )
                     }
                     DropdownMenu(rowMenu, { rowMenu = false }, Modifier.align(Alignment.TopEnd)) {
-                        DropdownMenuItem({ Text(tr("Open in Spotify", "افتح في سبوتيفاي", "افتح في سبوتيفاي")) }, { rowMenu = false; SpotifyBridge.openSong(rowCtx, song) }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
-                        DropdownMenuItem({ Text(tr("Share track", "شارك الأغنية", "شير الأغنية")) }, { rowMenu = false; SpotifyBridge.shareSong(rowCtx, song) }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
+                        DropdownMenuItem({ Text(tr("Open in Spotify", "افتح في سبوتيفاي", "افتح في سبوتيفاي")) }, { rowMenu = false; SpotifyBridge.openSong(rowCtx, song, tr("Spotify is not installed", "سبوتيفاي مش متسطب", "سبوتيفاي مش متسطب")) }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
+                        DropdownMenuItem({ Text(tr("Share track", "شارك الأغنية", "شير الأغنية")) }, { rowMenu = false; SpotifyBridge.shareSong(rowCtx, song, tr("Share track", "شارك الأغنية", "شير الأغنية")) }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
                     }
                 }
             }

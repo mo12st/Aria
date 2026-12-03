@@ -16,41 +16,37 @@ object SpotifyBridge {
     private fun enc(q: String): String = Uri.encode(q.trim())
 
     /** Open Spotify search for [query] in the app, falling back to the web. */
-    fun openSearch(ctx: Context, query: String) {
+    fun openSearch(ctx: Context, query: String, missingMsg: String) {
         val q = enc(query)
         val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:$q"))
         val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/$q"))
         when {
             appIntent.resolveActivity(ctx.packageManager) != null ->
-                runCatching { ctx.startActivity(appIntent) }.onFailure { fallbackWeb(ctx, webIntent) }
-            else -> fallbackWeb(ctx, webIntent)
+                runCatching { ctx.startActivity(appIntent) }.onFailure { fallbackWeb(ctx, webIntent, missingMsg) }
+            else -> fallbackWeb(ctx, webIntent, missingMsg)
         }
     }
 
-    private fun fallbackWeb(ctx: Context, web: Intent) {
+    private fun fallbackWeb(ctx: Context, web: Intent, missingMsg: String) {
         if (web.resolveActivity(ctx.packageManager) != null) runCatching { ctx.startActivity(web) }
-            .onFailure { toastMissing(ctx) }
-        else toastMissing(ctx)
-    }
-
-    private fun toastMissing(ctx: Context) {
-        Toast.makeText(ctx, tr("Spotify is not installed", "سبوتيفاي مش متسطب", "سبوتيفاي مش متسطب"), Toast.LENGTH_SHORT).show()
+            .onFailure { Toast.makeText(ctx, missingMsg, Toast.LENGTH_SHORT).show() }
+        else Toast.makeText(ctx, missingMsg, Toast.LENGTH_SHORT).show()
     }
 
     /** Open Spotify search for a song ("artist title"). */
-    fun openSong(ctx: Context, song: Song) = openSearch(ctx, "${song.artist} ${song.title}")
+    fun openSong(ctx: Context, song: Song, missingMsg: String) = openSearch(ctx, "${song.artist} ${song.title}", missingMsg)
 
     /** Open Spotify search for an artist. */
-    fun openArtist(ctx: Context, artist: String) = openSearch(ctx, artist)
+    fun openArtist(ctx: Context, artist: String, missingMsg: String) = openSearch(ctx, artist, missingMsg)
 
     /** Open Spotify search for an album ("album artist"). */
-    fun openAlbum(ctx: Context, album: String, artist: String) = openSearch(ctx, "$album $artist")
+    fun openAlbum(ctx: Context, album: String, artist: String, missingMsg: String) = openSearch(ctx, "$album $artist", missingMsg)
 
     /** System share sheet: "Artist - Title" plus an open.spotify.com search link. */
-    fun shareSong(ctx: Context, song: Song) {
+    fun shareSong(ctx: Context, song: Song, chooserTitle: String) {
         val link = "https://open.spotify.com/search/${enc("${song.artist} ${song.title}")}"
         val text = "${song.artist} - ${song.title}\n$link"
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        runCatching { ctx.startActivity(Intent.createChooser(send, tr("Share track", "شارك الأغنية", "شير الأغنية"))) }
+        runCatching { ctx.startActivity(Intent.createChooser(send, chooserTitle)) }
     }
 }
