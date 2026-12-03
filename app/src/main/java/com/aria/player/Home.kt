@@ -131,21 +131,19 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    // quick access tiles, two per row
-                    if (chip == 0) quick.chunked(2).forEach { row ->
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { song ->
-                                Row(
-                                    Modifier.weight(1f).height(56.dp).clip(MaterialTheme.shapes.small)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant).retroDecor(LocalLook.current, MaterialTheme.shapes.small)
-                                        .pressable { Player.play(quick, quick.indexOf(song)) },
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Artwork(song, Modifier.size(56.dp), 128, false)
-                                    Text(song.title, Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                    val cont = Player.current ?: quick.firstOrNull()
+                    if (chip == 0 && cont != null) Row(
+                        Modifier.fillMaxWidth().padding(horizontal = Space.margin, vertical = Space.m)
+                            .pressable { if (Player.current?.id == cont.id) Player.toggle() else Player.play(quick, quick.indexOf(cont).coerceAtLeast(0)) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Artwork(cont, Modifier.size(132.dp).clip(RoundedCornerShape(Radius.feature)), 400, false)
+                        Spacer(Modifier.width(Space.l))
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Continue listening", "تابع الاستماع", "كمّل سماع").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                            Spacer(Modifier.height(Space.xs))
+                            Text(cont.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(cont.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Spacer(Modifier.height(4.dp))
@@ -217,10 +215,8 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
             itemsIndexed(sortedAll, key = { _, song -> "all${song.id}" }) { i, song ->
                 val playing = Player.current?.id == song.id
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (playing) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                        .retroDecor(LocalLook.current, RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+                        .clip(RoundedCornerShape(Radius.art))
                         .pressable { Player.play(sortedAll, i) }.padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -393,10 +389,8 @@ fun LibraryTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(tr("Playlists", "القوائم", "القوائم"), tr("Songs", "الأغاني", "الأغاني"), tr("Albums", "الألبومات", "الألبومات"), tr("Artists", "الفنانون", "الفنانين")).forEachIndexed { i, n ->
-                FilterChip(tab == i, { tab = i }, label = { Text(n, maxLines = 1, softWrap = false) })
-            }
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            TextTabs(listOf(tr("Playlists", "القوائم", "القوائم"), tr("Songs", "الأغاني", "الأغاني"), tr("Albums", "الألبومات", "الألبومات"), tr("Artists", "الفنانون", "الفنانين")), tab, { tab = it }, Modifier.padding(vertical = 4.dp))
         }
         when (tab) {
             0 -> PlaylistsPane(s) { onOpen(Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it)) }
