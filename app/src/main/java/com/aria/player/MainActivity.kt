@@ -71,6 +71,8 @@ fun Root(s: Settings) {
     var tab by remember { mutableIntStateOf(if (demo) (ex?.getIntExtra("aria_tab", 0) ?: 0) else 0) }
     var detail by remember { mutableStateOf<Shelf?>(null) }
     var showNow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { Plugins.reload(ctx) }
+    if (demo) LaunchedEffect(Unit) { ex?.getStringExtra("aria_plugins")?.let { Plugins.reload(ctx); Prefs.setPluginsOn(it) } }
     if (demo) LaunchedEffect(perm) {
         if (!perm) return@LaunchedEffect
         val files = java.io.File("/sdcard/Music").listFiles()?.map { it.absolutePath }?.toTypedArray() ?: emptyArray()

@@ -1,0 +1,13 @@
+{
+ "id": "dancing-cat",
+ "name": "Dancing cat",
+ "version": 1,
+ "type": "sprite",
+ "author": "Bocchi (original art)",
+ "sheet": "sheet.png",
+ "frames": 6,
+ "fps": 8,
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "anchor": "seekbar-thumb"
+}

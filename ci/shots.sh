@@ -17,6 +17,13 @@ adb shell content call --uri content://media/ --method scan_volume --arg externa
 sleep 10
 adb shell content query --uri content://media/external/audio/media --projection _display_name:is_music:duration > shots/mediastore.txt 2>&1 || true
 cat shots/mediastore.txt
+for z in dancing-cat rainbow-trail; do
+  adb shell mkdir -p /data/local/tmp/pk/$z
+  for f in plugins/src/$z/*; do adb push "$f" /data/local/tmp/pk/$z/; done
+  adb shell run-as com.aria.player mkdir -p files/plugins/$z
+  adb shell "run-as com.aria.player sh -c 'cp /data/local/tmp/pk/$z/* files/plugins/$z/'"
+done
+adb shell run-as com.aria.player ls -R files/plugins > shots/plugins_ls.txt 2>&1 || true
 shot() { # name, extras...
   name=$1; shift
   adb shell am force-stop com.aria.player
@@ -32,6 +39,11 @@ shot 04_now_lyrics --ez aria_play true --ez aria_now true --ez aria_lyrics true
 shot 05_liked --ez aria_open_dummy true --es aria_open liked
 shot 06_playlist --es aria_open playlist
 shot 07_settings --ei aria_tab 3
+shot 12_now_cat --ez aria_play true --ez aria_now true --ez aria_lyrics false --es aria_plugins dancing-cat,rainbow-trail
+shot 13_settings2 --ei aria_tab 3
+adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/13_settings2.png
+adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/14_settings3.png
+adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/15_settings4.png
 shot 08_search --ei aria_tab 1
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
 shot 09_home_light --ei aria_tab 0 --ei aria_theme 1
