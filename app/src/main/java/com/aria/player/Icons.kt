@@ -5,8 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 object AppIcons {
-    val variants = listOf("Gold", "Crimson", "Teal", "Silver", "Light")
+    val variants = listOf("Bocchi", "Gold", "Crimson", "Teal", "Silver", "Light")
     val drawables = mapOf(
+        "Bocchi" to (R.drawable.ic_aria_vinyl_bocchi_background to R.drawable.ic_aria_vinyl_bocchi_foreground),
         "Gold" to (R.drawable.ic_aria_vinyl_gold_background to R.drawable.ic_aria_vinyl_gold_foreground),
         "Crimson" to (R.drawable.ic_aria_vinyl_crimson_background to R.drawable.ic_aria_vinyl_crimson_foreground),
         "Teal" to (R.drawable.ic_aria_vinyl_teal_background to R.drawable.ic_aria_vinyl_teal_foreground),
@@ -19,8 +20,8 @@ object AppIcons {
     fun current(ctx: Context): String = variants.firstOrNull {
         val st = ctx.packageManager.getComponentEnabledSetting(cn(ctx, it))
         st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-            (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && it == "Gold")
-    } ?: "Gold"
+            (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && it == "Bocchi")
+    } ?: "Bocchi"
 
     fun set(ctx: Context, selected: String) {
         val pm = ctx.packageManager
