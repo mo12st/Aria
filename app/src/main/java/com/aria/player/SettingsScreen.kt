@@ -88,7 +88,7 @@ private fun ChoiceRow(icon: AI, title: String, options: List<String>, selected: 
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(s: Settings, onBack: () -> Unit) {
+fun SettingsScreen(s: Settings, lab: Boolean = false, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
     var askOnline by remember { mutableStateOf(false) }
@@ -127,11 +127,11 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
     }
     var q by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
-        Text(tr("Settings", "الإعدادات", "الإعدادات"), Modifier.statusBarsPadding().padding(start = 20.dp, top = 20.dp, bottom = 8.dp), fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+        Text(if (lab) tr("Audio Lab", "معمل الصوت", "معمل الصوت") else tr("Settings", "الإعدادات", "الإعدادات"), Modifier.statusBarsPadding().padding(start = 20.dp, top = 20.dp, bottom = 8.dp), fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item { ProfileCard(s) }
-            item { SearchField(q) { q = it } }
-item { SectionCard(q, tr("Appearance", "المظهر"), AI.Moon, "look theme dark light amoled accent color icon language grid artwork round screen") {
+            if (!lab) item { ProfileCard(s) }
+            if (!lab) item { SearchField(q) { q = it } }
+if (!lab) item { SectionCard(q, tr("Appearance", "المظهر"), AI.Moon, "look theme dark light amoled accent color icon language grid artwork round screen") {
                 Text(tr("Look", "الشكل", "الشكل"), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(LOOK_IDS.size) { i -> LookCard(s, LOOK_IDS[i]) { scope.launch { Prefs.setLook(LOOK_IDS[i]) } } }
@@ -185,7 +185,7 @@ item { SectionCard(q, tr("Appearance", "المظهر"), AI.Moon, "look theme dar
                 SwitchRow(AI.Play, tr("Keep screen on in player", "إبقاء الشاشة مضاءة في المشغل"), null, s.keepScreenOn) { scope.launch { Prefs.setKeepScreenOn(it) } }
 
 } }
-item { SectionCard(q, tr("Lyrics", "الكلمات"), AI.Lyrics, "lyrics translate translation engine online offline folder size") {
+if (!lab) item { SectionCard(q, tr("Lyrics", "الكلمات"), AI.Lyrics, "lyrics translate translation engine online offline folder size") {
                 SwitchRow(AI.Lyrics, tr("Show lyrics in player", "عرض الكلمات في المشغل"), null, s.showLyrics) { scope.launch { Prefs.setShowLyrics(it) } }
                 SwitchRow(AI.Lyrics, tr("Highlight current line", "تمييز السطر الحالي"), tr("Follows the song when the lyrics have timestamps", "يتبع الأغنية عند وجود توقيت"), s.lyricsSync) { scope.launch { Prefs.setLyricsSync(it) } }
                 SwitchRow(AI.Search, tr("Find lyrics online automatically", "البحث عن الكلمات تلقائيا"), tr("Uses LRCLIB when none are found locally. Results are saved for offline use.", "يستخدم LRCLIB عند عدم وجودها محليا. تُحفظ النتائج للاستخدام دون إنترنت."), s.lyricsAuto) { scope.launch { Prefs.setLyricsAuto(it) } }
@@ -256,7 +256,7 @@ item { SectionCard(q, tr("Sound", "الصوت"), AI.Eq, "sound audio equalizer b
                     Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 } }
-item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidden excluded folders duration") {
+if (!lab) item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidden excluded folders duration") {
                 SwitchRow(AI.Library, tr("Show hidden items", "إظهار العناصر المخفية", "اظهر العناصر المخفية"), tr("Shows everything, including call recordings, voice notes and ringtones.", "يعرض كل شيء بما فيه تسجيلات المكالمات والملاحظات الصوتية والنغمات.", "بيعرض كل حاجة حتى تسجيلات المكالمات والملاحظات الصوتية والنغمات."), s.showHidden) { scope.launch { Prefs.setShowHidden(it) } }
                 var newEx by remember { mutableStateOf("") }
                 Text(tr("Excluded folders", "المجلدات المستبعدة", "المجلدات المستبعدة"), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
@@ -272,19 +272,19 @@ item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidd
                 SliderRow(AI.Sort, tr("Ignore tracks shorter than", "تجاهل المقاطع الأقصر من"), s.minLenSec.toFloat(), 0f..120f, 11, { "${it.toInt()} s" }) { scope.launch { Prefs.setMinLen(it.toInt()) } }
 
 } }
-item { SectionCard(q, tr("Plugin packs", "حزم الإضافات", "حزم الإضافات"), AI.Plus, "plugins packs cat rainbow trail sprite") {
+if (!lab) item { SectionCard(q, tr("Plugin packs", "حزم الإضافات", "حزم الإضافات"), AI.Plus, "plugins packs cat rainbow trail sprite") {
                     PluginsSection(s)
 } }
-item { SectionCard(q, tr("Library tools", "أدوات المكتبة", "أدوات المكتبة"), AI.Library, "tools export csv m3u8 json playlist health duplicates missing tags library") {
+if (!lab) item { SectionCard(q, tr("Library tools", "أدوات المكتبة", "أدوات المكتبة"), AI.Library, "tools export csv m3u8 json playlist health duplicates missing tags library") {
                     LibraryToolsSection()
 } }
-item { SectionCard(q, tr("Backup and restore", "النسخ الاحتياطي والاستعادة", "نسخ احتياطي واستعادة"), AI.Down, "backup restore export import json playlists settings") {
+if (!lab) item { SectionCard(q, tr("Backup and restore", "النسخ الاحتياطي والاستعادة", "نسخ احتياطي واستعادة"), AI.Down, "backup restore export import json playlists settings") {
                     BackupSection()
 } }
-item { SectionCard(q, tr("Updates", "التحديثات", "التحديثات"), AI.Down, "updates version download install") {
+if (!lab) item { SectionCard(q, tr("Updates", "التحديثات", "التحديثات"), AI.Down, "updates version download install") {
                 UpdateRow()
 } }
-item { SectionCard(q, tr("About", "حول"), AI.Note, "about version lrclib") {
+if (!lab) item { SectionCard(q, tr("About", "حول"), AI.Note, "about version lrclib") {
                 ListItem(
                     headlineContent = { Text(tr("Bocchi", "بوتشي", "بوتشي") + " 0.2.9") },
                     supportingContent = { Text(tr("Local music player. Online lyrics from LRCLIB (lrclib.net), a community lyrics database.", "مشغل موسيقى محلي. الكلمات من LRCLIB (lrclib.net)، قاعدة بيانات مجتمعية.")) },

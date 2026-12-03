@@ -101,7 +101,7 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
         return
     }
     val quick = (if (recent.isNotEmpty()) recent else newest).take(8)
-    var chip by remember { mutableIntStateOf(0) }
+    val chip = 0
 
     val sortNames = listOf(
                 tr("Recently added", "المضاف حديثا", "اللي اتضاف جديد"), tr("A to Z", "من أ إلى ي", "من أ لـ ي"), tr("Z to A", "من ي إلى أ", "من ي لـ أ"),
@@ -118,37 +118,62 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
                 else -> all.sortedByDescending { it.dateAdded }
             }
         }
+    val cont = Player.current ?: quick.firstOrNull()
+    val feats = buildList {
+        if (cont != null) add(Feat(tr("Continue listening", "تابع الاستماع", "كمّل سماع"), cont.title, cont.artist, cont) {
+            if (Player.current?.id == cont.id) Player.toggle() else Player.play(quick, quick.indexOf(cont).coerceAtLeast(0))
+        })
+        mixes.take(3).forEach { m -> add(Feat(tr("Made for you", "مختارة لك", "متظبطة ليك"), m.title, m.songs.map { it.artist }.distinct().take(3).joinToString(", "), m.songs.first()) { onOpen(m) }) }
+        newest.firstOrNull()?.let { n ->
+            val alb = all.filter { it.album == n.album && it.album.isNotBlank() }.ifEmpty { listOf(n) }
+            add(Feat(tr("New in your library", "جديد في مكتبتك", "جديد في مكتبتك"), if (n.album.isNotBlank()) n.album else n.title, n.artist, n) { onOpen(Shelf(n.album, n.artist, alb, Mixes.gradients[1].first, Mixes.gradients[1].second)) })
+        }
+    }
+    val recents = (if (recent.isNotEmpty()) recent else newest).take(9)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent)))) {
-                Column {
-                    Row(Modifier.statusBarsPadding().padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(s, 44.dp, onProfile)
-                        Spacer(Modifier.width(12.dp))
-                        Text(greeting() + if (s.profileName.isNotBlank()) ", " + s.profileName.trim() else "", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        listOf(tr("All", "الكل", "الكل") to 0, tr("Playlists", "القوائم", "القوائم") to 2, tr("Songs", "الأغاني", "الأغاني") to 1).forEach { (n, v) ->
-                            Pill(n, chip == v) { chip = v }
+            Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                BrandMark(30.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(tr("Bocchi", "بوتشي", "بوتشي"), fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
+                Spacer(Modifier.width(14.dp))
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).pressable { Player.play(all.shuffled(), 0) }.padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(tr("Shuffle all", "شغّل الكل عشوائيا", "شغّل الكل عشوائي"), color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                    Spacer(Modifier.width(6.dp))
+                    AIcon(AI.Play, tint = MaterialTheme.colorScheme.onPrimary, size = 12.dp)
+                }
+                Spacer(Modifier.weight(1f))
+                Avatar(s, 38.dp, onProfile)
+            }
+        }
+        item {
+            Text(greeting() + if (s.profileName.isNotBlank()) ", " + s.profileName.trim() else "", Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp),
+                fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp, lineHeight = 32.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        item {
+            val lst = androidx.compose.foundation.lazy.rememberLazyListState()
+            val w = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.8f).dp
+            LazyRow(state = lst, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(lst),
+                contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(feats.size) { i -> FeatCard(feats[i], w) }
+            }
+        }
+        if (recents.isNotEmpty()) {
+            item { SectionHeader(if (recent.isNotEmpty()) tr("Recents", "الأخيرة", "اللي سمعته") else tr("Recently added", "أضيف حديثا", "اتضاف جديد")) }
+            item {
+                val pages = recents.chunked(3)
+                val lst = androidx.compose.foundation.lazy.rememberLazyListState()
+                val pw = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 44).dp
+                LazyRow(state = lst, flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(lst),
+                    contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(pages.size) { p ->
+                        Column(Modifier.width(pw)) {
+                            pages[p].forEachIndexed { j, song -> RecentRow(song, s) { Player.play(recents, p * 3 + j) } }
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
-                    val cont = Player.current ?: quick.firstOrNull()
-                    if (chip == 0 && cont != null) Row(
-                        Modifier.fillMaxWidth().padding(horizontal = Space.margin, vertical = Space.m)
-                            .pressable { if (Player.current?.id == cont.id) Player.toggle() else Player.play(quick, quick.indexOf(cont).coerceAtLeast(0)) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Artwork(cont, Modifier.size(132.dp).clip(RoundedCornerShape(Radius.feature)), 400, false)
-                        Spacer(Modifier.width(Space.l))
-                        Column(Modifier.weight(1f)) {
-                            Text(tr("Continue listening", "تابع الاستماع", "كمّل سماع").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                            Spacer(Modifier.height(Space.xs))
-                            Text(cont.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(cont.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
                 }
             }
         }
@@ -484,11 +509,12 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
     var pos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(song.id) { while (true) { pos = Player.position(); kotlinx.coroutines.delay(500) } }
     val dur = Player.durationMs.coerceAtLeast(1L)
-    val shape = RoundedCornerShape(10.dp)
-    val deep = androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.6f)
+    val shape = RoundedCornerShape(14.dp)
+    val bg = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceVariant, tint, 0.22f)
+    val fg = MaterialTheme.colorScheme.onBackground
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).shadow(4.dp, shape).clip(shape)
-            .background(Brush.horizontalGradient(listOf(tint, deep))).clickable(onClick = onOpen)
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).shadow(8.dp, shape).clip(shape)
+            .background(bg).clickable(onClick = onOpen)
             .pointerInput(song.id) {
                 var dx = 0f
                 detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
@@ -496,20 +522,58 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
                 }) { _, d -> dx += d }
             }
     ) {
-        Row(Modifier.padding(start = 6.dp, end = 4.dp, top = 5.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(song, Modifier.size(38.dp), 128, s.roundArt)
+        Row(Modifier.padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(song, Modifier.size(46.dp).clip(RoundedCornerShape(8.dp)), 128, false)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = Color.White.copy(alpha = 0.72f))
+                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = fg)
+                Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            LikeButton(song.id, Color.White, 20)
-            Box(Modifier.padding(horizontal = 2.dp).size(32.dp).clip(CircleShape).background(Color.White).clickable { Player.toggle() }, contentAlignment = Alignment.Center) {
-                AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = Color(0xFF101014), size = 18.dp)
-            }
-            IconPill(AI.Next, { Player.next() }, tint = Color.White, size = 20.dp, box = 36.dp)
+            LikeButton(song.id, MaterialTheme.colorScheme.primary, 22)
+            IconPill(if (Player.isPlaying) AI.Pause else AI.Play, { Player.toggle() }, tint = fg, size = 28.dp, box = 46.dp)
+            IconPill(AI.Next, { Player.next() }, tint = fg, size = 26.dp, box = 44.dp)
         }
-        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 3.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f))) {
-            Box(Modifier.fillMaxWidth((pos.toFloat() / dur).coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
+        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 4.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(2.dp)).background(fg.copy(alpha = 0.12f))) {
+            Box(Modifier.fillMaxWidth((pos.toFloat() / dur).coerceIn(0f, 1f)).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
+        }
+    }
+}
+
+private class Feat(val label: String, val title: String, val sub: String, val art: Song, val onClick: () -> Unit)
+
+@Composable
+private fun FeatCard(f: Feat, width: androidx.compose.ui.unit.Dp) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(Modifier.width(width).height(width * 1.12f).clip(shape).pressable(f.onClick)) {
+        Artwork(f.art, Modifier.fillMaxSize(), 700, false)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xE6000000))))
+        Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
+            Text(f.label, color = Color.White.copy(alpha = 0.78f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(f.title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, lineHeight = 28.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(f.sub, color = Color.White.copy(alpha = 0.78f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun RecentRow(song: Song, s: Settings, onPlay: () -> Unit) {
+    val playing = Player.current?.id == song.id
+    var menu by remember { mutableStateOf(false) }
+    val rowCtx = LocalContext.current
+    val noSpotifyMsg = tr("Spotify is not installed", "سبوتيفاي مش متسطب", "سبوتيفاي مش متسطب")
+    val shareTitle = tr("Share track", "شارك الأغنية", "شير الأغنية")
+    Box {
+        Row(Modifier.fillMaxWidth().pressable(onPlay).padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(song, Modifier.size(58.dp).clip(RoundedCornerShape(Radius.art)), 160, false)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
+                Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconPill(AI.More, { menu = true }, tint = MaterialTheme.colorScheme.onSurfaceVariant, box = 40.dp, size = 20.dp)
+        }
+        DropdownMenu(menu, { menu = false }, Modifier.align(Alignment.TopEnd)) {
+            DropdownMenuItem({ Text(tr("Open in Spotify", "افتح في سبوتيفاي", "افتح في سبوتيفاي")) }, { menu = false; SpotifyBridge.openSong(rowCtx, song, noSpotifyMsg) }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
+            DropdownMenuItem({ Text(tr("Share track", "شارك الأغنية", "شير الأغنية")) }, { menu = false; SpotifyBridge.shareSong(rowCtx, song, shareTitle) }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
         }
     }
 }

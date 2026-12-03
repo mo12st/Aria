@@ -6,10 +6,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 
-val Accents = listOf(0xFF8A93FF, 0xFF3DDBB0, 0xFFFF7A6B, 0xFF4FC3F7, 0xFF66BB6A, 0xFFEC407A, 0xFFF5C518).map { Color(it) }
+val Accents = listOf(0xFF6B5CFF, 0xFF3D7BFF, 0xFF3DDBB0, 0xFFFF7A6B, 0xFF4FC3F7, 0xFF66BB6A, 0xFFEC407A, 0xFFF5C518).map { Color(it) }
 
 @Composable
 fun tr(en: String, ar: String, eg: String? = null): String {
@@ -35,16 +36,18 @@ private fun legacyScheme(s: Settings, dark: Boolean, amoled: Boolean): ColorSche
         if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
     } else if (dark) {
         darkColorScheme(
-            primary = a, onPrimary = Color(0xFF0A0C14), secondary = a, tertiary = a,
-            background = Color(0xFF0A0C12), surface = Color(0xFF141824), surfaceVariant = Color(0xFF1E2433),
-            onBackground = Color(0xFFF1F3FA), onSurface = Color(0xFFF1F3FA), onSurfaceVariant = Color(0xFF9AA2B8),
+            primary = a, onPrimary = if (a.luminance() > 0.45f) Color(0xFF0E0F12) else Color.White, secondary = a, tertiary = a,
+            background = Color(0xFF0E0F12), surface = Color(0xFF16181C), surfaceVariant = Color(0xFF1F2227),
+            outline = Color(0xFF2A2D33), outlineVariant = Color(0xFF2A2D33),
+            onBackground = Color(0xFFF2F2F0), onSurface = Color(0xFFF2F2F0), onSurfaceVariant = Color(0xFF9A9EA6),
         )
     } else {
-        val la = if (s.accent == 0) Color(0xFF5B63F5) else a
+        val la = when (s.accent) { 0 -> Color(0xFF4C3FE6); 1 -> Color(0xFF2F66E8); else -> a }
         lightColorScheme(
             primary = la, onPrimary = Color.White, secondary = la, tertiary = la,
-            background = Color.White, surface = Color(0xFFF7F7FA), surfaceVariant = Color(0xFFF0F0F5),
-            onBackground = Color(0xFF111114), onSurface = Color(0xFF111114), onSurfaceVariant = Color(0xFF6C6C75),
+            background = Color(0xFFF6F6F4), surface = Color(0xFFECECE9), surfaceVariant = Color(0xFFE2E2DE),
+            outline = Color(0xFFD6D6D1), outlineVariant = Color(0xFFD6D6D1),
+            onBackground = Color(0xFF111214), onSurface = Color(0xFF111214), onSurfaceVariant = Color(0xFF5E626A),
         )
     }
     if (dark && amoled) scheme = scheme.copy(background = Color.Black, surface = Color.Black, surfaceVariant = Color(0xFF151515))

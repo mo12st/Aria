@@ -4,12 +4,14 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Design tokens from docs/DESIGN.md. Spacing is a 4dp grid, radius has three values. */
 object Space { val xs = 4.dp; val s = 8.dp; val m = 12.dp; val l = 16.dp; val xl = 24.dp; val xxl = 32.dp; val huge = 48.dp; val margin = 20.dp }
-object Radius { val art = 4.dp; val feature = 12.dp }
+object Radius { val art = 6.dp; val feature = 10.dp }
 
 /** Editorial type scale: strong hierarchy, one family. */
 fun editorialTypography(f: FontFamily) = Typography(
@@ -28,4 +30,11 @@ fun editorialTypography(f: FontFamily) = Typography(
     labelLarge = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
     labelMedium = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp),
     labelSmall = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp),
+)
+
+/** Inter (OFL), bundled as a variable font. Arabic glyphs fall back to the system Arabic font. */
+val InterFamily = FontFamily(
+    listOf(400, 500, 600, 700, 800).map { w ->
+        Font(R.font.inter, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    }
 )

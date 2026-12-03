@@ -146,6 +146,7 @@ fun Root(s: Settings) {
                         0 -> HomeTab(s, { tab = 3 }) { detail = it }
                         1 -> SearchTab(s)
                         2 -> LibraryTab(s) { detail = it }
+                        4 -> SettingsScreen(s, lab = true) { tab = 0 }
                         else -> SettingsScreen(s) { tab = 0 }
                     }
                 }

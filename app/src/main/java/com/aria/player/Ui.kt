@@ -60,6 +60,7 @@ enum class AI(val d: String, val filled: Boolean = false) {
     Moon("M19.5 14.2 C16.5 19 9.8 19.8 6.2 15.8 C3 12.2 4.6 6.4 9.8 4.2 C7.6 8.6 11.2 14.4 19.5 14.2 Z"),
     AddList("M4 6.5 H20 M4 11.5 H13.5 M4 16.5 H10.5 M17.5 13.5 V21 M13.8 17.2 H21.2"),
     Eq("M6 20 V11 M12 20 V4 M18 20 V8.5"),
+    Lab("M6 3.5 V9.5 M6 14.5 V20.5 M12 3.5 V4 M12 9 V20.5 M18 3.5 V12 M18 17 V20.5 M6 12 m-2.5 0 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 M12 6.5 m-2.5 0 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 M18 14.5 m-2.5 0 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0"),
     Down("M6 9.5 L12 15.5 L18 9.5"),
     More("M12 5 m-1.4 0 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0 M12 12 m-1.4 0 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0 M12 19 m-1.4 0 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0", true),
     Sort("M8 4.5 V19.5 M4.5 16 L8 19.5 L11.5 16 M16 19.5 V4.5 M12.5 8 L16 4.5 L19.5 8"),
@@ -123,35 +124,47 @@ fun EmptyState(k: AI, title: String, sub: String? = null, modifier: Modifier = M
     }
 }
 
-/** Floating glass navigation bar with an animated selection pill. */
+/** Bottom navigation: four big icons, hairline above, accent tick over the active tab. Tab ids: 0 Home, 1 Search, 2 Library, 4 Audio Lab (3 is Settings, opened from the avatar). */
 @Composable
 fun FloatingNav(tab: Int, onSelect: (Int) -> Unit) {
-    val look = LocalLook.current
     val items = listOf(
         Triple(tr("Home", "الرئيسية", "الرئيسية"), AI.Home, 0), Triple(tr("Search", "بحث", "بحث"), AI.Search, 1),
-        Triple(tr("Library", "المكتبة", "مكتبتي"), AI.Library, 2),
+        Triple(tr("Library", "المكتبة", "مكتبتي"), AI.Library, 2), Triple(tr("Audio Lab", "معمل الصوت", "معمل الصوت"), AI.Lab, 4),
     )
     val bgc = MaterialTheme.colorScheme.background
-    Row(
-        Modifier.fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(bgc.copy(alpha = 0.0f), bgc.copy(alpha = 0.94f), bgc)))
-            .navigationBarsPadding().padding(top = 14.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        items.forEach { (label, icon, i) ->
-            val sel = tab == i
-            val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant, tween(200), label = "nf")
-            val sc by animateFloatAsState(if (sel) 1.08f else 1f, tween(200), label = "ns")
-            Column(
-                Modifier.weight(1f).pressable { onSelect(i) }.semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Tab; selected = sel }.padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) { AIcon(icon, tint = fg, size = 25.dp, stroke = if (sel) 2.4f else 1.7f) }
-                Spacer(Modifier.height(3.dp))
-                Text(label, fontSize = 11.sp, color = fg, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false)
-                Box(Modifier.padding(top = 3.dp).size(width = if (sel) 16.dp else 0.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary))
+    val line = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
+    Column(Modifier.fillMaxWidth().background(bgc.copy(alpha = 0.97f))) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            items.forEach { (label, icon, i) ->
+                val sel = tab == i
+                val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant, tween(200), label = "nf")
+                val tick by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent, tween(200), label = "nt")
+                Column(
+                    Modifier.weight(1f).pressable { onSelect(i) }.semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Tab; selected = sel },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(width = 24.dp, height = 2.dp).background(tick))
+                    Spacer(Modifier.height(9.dp))
+                    AIcon(icon, tint = fg, size = 28.dp, stroke = if (sel) 2.3f else 1.7f)
+                    Spacer(Modifier.height(4.dp))
+                    Text(label, fontSize = 11.sp, color = fg, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                    Spacer(Modifier.height(6.dp))
+                }
             }
         }
+    }
+}
+
+/** Brand mark: three concentric rings with a filled core. */
+@Composable
+fun BrandMark(size: Dp = 28.dp, ring: Color = MaterialTheme.colorScheme.onBackground, core: Color = MaterialTheme.colorScheme.primary) {
+    Canvas(Modifier.size(size)) {
+        val c = Offset(this.size.width / 2, this.size.height / 2); val r = this.size.width / 2
+        val sw = this.size.width * 0.06f
+        drawCircle(ring, r - sw, c, style = Stroke(sw))
+        drawCircle(ring, r * 0.62f, c, style = Stroke(sw))
+        drawCircle(core, r * 0.26f, c)
     }
 }
 
