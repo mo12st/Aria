@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -104,10 +105,10 @@ fun Pill(text: String, selected: Boolean, onClick: () -> Unit) = TextTab(text, s
 
 @Composable
 fun GlowToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
-    val track by animateColorAsState(if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f), tween(220), label = "tt")
+    val track by animateColorAsState(if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f), tween(220), label = "tt")
     val x by animateFloatAsState(if (checked) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "tx")
-    Box(Modifier.size(50.dp, 28.dp).clip(CircleShape).background(track).clickable { onChange(!checked) }.padding(3.dp)) {
-        Box(Modifier.offset(x = (22.dp * x)).size(22.dp).clip(CircleShape).background(if (checked) MaterialTheme.colorScheme.onPrimary else Color.White))
+    Box(Modifier.size(51.dp, 31.dp).clip(CircleShape).background(track).clickable { onChange(!checked) }.padding(2.dp)) {
+        Box(Modifier.offset(x = (20.dp * x)).size(27.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White))
     }
 }
 
@@ -131,25 +132,25 @@ fun FloatingNav(tab: Int, onSelect: (Int) -> Unit) {
         Triple(tr("Home", "الرئيسية", "الرئيسية"), AI.Home, 0), Triple(tr("Search", "بحث", "بحث"), AI.Search, 1),
         Triple(tr("Library", "المكتبة", "مكتبتي"), AI.Library, 2), Triple(tr("Audio Lab", "معمل الصوت", "معمل الصوت"), AI.Lab, 4),
     )
-    val bgc = MaterialTheme.colorScheme.background
-    val line = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
-    Column(Modifier.fillMaxWidth().background(bgc.copy(alpha = 0.97f))) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(line))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    val cs = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(30.dp), ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(RoundedCornerShape(30.dp)).background(cs.surfaceVariant.copy(alpha = 0.94f))
+                .border(1.dp, cs.onBackground.copy(alpha = 0.08f), RoundedCornerShape(30.dp)).padding(5.dp),
+        ) {
             items.forEach { (label, icon, i) ->
                 val sel = tab == i
-                val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant, tween(200), label = "nf")
-                val tick by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent, tween(200), label = "nt")
+                val fg by animateColorAsState(if (sel) cs.onBackground else cs.onSurfaceVariant, tween(200), label = "nf")
+                val pill by animateColorAsState(if (sel) cs.onBackground.copy(alpha = 0.12f) else Color.Transparent, tween(220), label = "np")
                 Column(
-                    Modifier.weight(1f).pressable { onSelect(i) }.semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Tab; selected = sel },
+                    Modifier.weight(1f).clip(RoundedCornerShape(25.dp)).background(pill).pressable { onSelect(i) }.padding(vertical = 8.dp)
+                        .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Tab; selected = sel },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.size(width = 24.dp, height = 2.dp).background(tick))
-                    Spacer(Modifier.height(9.dp))
-                    AIcon(icon, tint = fg, size = 28.dp, stroke = if (sel) 2.3f else 1.7f)
-                    Spacer(Modifier.height(4.dp))
+                    AIcon(icon, tint = if (sel) cs.primary else fg, size = 26.dp, stroke = if (sel) 2.3f else 1.7f)
+                    Spacer(Modifier.height(3.dp))
                     Text(label, fontSize = 11.sp, color = fg, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
-                    Spacer(Modifier.height(6.dp))
                 }
             }
         }

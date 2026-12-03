@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.isSpecified
 
 /** Design tokens from docs/DESIGN.md. Spacing is a 4dp grid, radius has three values. */
 object Space { val xs = 4.dp; val s = 8.dp; val m = 12.dp; val l = 16.dp; val xl = 24.dp; val xxl = 32.dp; val huge = 48.dp; val margin = 20.dp }
@@ -58,4 +59,13 @@ val KufiFamily = FontFamily(
 
 /** One clean sans-serif family keeps the interface modern and readable. Arabic uses Kufi throughout. */
 fun premiumTypography(arabic: Boolean, text: FontFamily = InterFamily): Typography =
-    editorialTypography(if (arabic) KufiFamily else text)
+    if (arabic) arabicSafe(editorialTypography(KufiFamily)) else editorialTypography(text)
+
+/** Same sizes and weights as English. Arabic must not be letter-spaced (it breaks the joins) and needs about 18% more line height. */
+private fun arabicSafe(b: Typography): Typography {
+    fun f(s: TextStyle) = s.copy(letterSpacing = 0.sp, lineHeight = if (s.lineHeight.isSpecified) (s.lineHeight.value * 1.18f).sp else s.lineHeight)
+    return Typography(
+        f(b.displayLarge), f(b.displayMedium), f(b.displaySmall), f(b.headlineLarge), f(b.headlineMedium), f(b.headlineSmall),
+        f(b.titleLarge), f(b.titleMedium), f(b.titleSmall), f(b.bodyLarge), f(b.bodyMedium), f(b.bodySmall), f(b.labelLarge), f(b.labelMedium), f(b.labelSmall),
+    )
+}
