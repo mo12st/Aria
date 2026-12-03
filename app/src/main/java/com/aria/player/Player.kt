@@ -1,0 +1,102 @@
+package com.aria.player
+
+import android.content.ComponentName
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player as M3Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+
+object Player {
+    private lateinit var ctx: Context
+    private var controller: MediaController? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var pending: (() -> Unit)? = null
+
+    var current by mutableStateOf<Song?>(null); private set
+    var isPlaying by mutableStateOf(false); private set
+    var shuffle by mutableStateOf(false); private set
+    var repeat by mutableStateOf(M3Player.REPEAT_MODE_OFF); private set
+    var durationMs by mutableLongStateOf(0L); private set
+    var sleepEndsAt by mutableLongStateOf(0L); private set
+    var queueSize by mutableStateOf(0); private set
+    val audioSessionId: Int get() = 0
+
+    fun init(c: Context) {
+        ctx = c.applicationContext
+    }
+
+    fun connect() {
+        if (controller != null) return
+        val token = SessionToken(ctx, ComponentName(ctx, PlaybackService::class.java))
+        val f = MediaController.Builder(ctx, token).buildAsync()
+        f.addListener({
+            val c = try { f.get() } catch (_: Exception) { return@addListener }
+            controller = c
+            c.addListener(object : M3Player.Listener {
+                override fun onEvents(player: M3Player, events: M3Player.Events) { sync(player) }
+            })
+            sync(c)
+            pending?.invoke(); pending = null
+        }, ContextCompat.getMainExecutor(ctx))
+    }
+
+    private fun sync(p: M3Player) {
+        isPlaying = p.isPlaying
+        shuffle = p.shuffleModeEnabled
+        repeat = p.repeatMode
+        durationMs = if (p.duration > 0) p.duration else 0L
+        queueSize = p.mediaItemCount
+        current = p.currentMediaItem?.mediaId?.toLongOrNull()?.let { Library.byId[it] }
+    }
+
+    fun position(): Long = controller?.currentPosition ?: 0L
+
+    fun play(list: List<Song>, index: Int) {
+        val run = {
+            val c = controller!!
+            c.setMediaItems(list.map { toItem(it) }, index, 0L)
+            c.prepare(); c.play()
+        }
+        if (controller == null) { connect(); pending = run } else run()
+    }
+
+    private fun toItem(s: Song) = MediaItem.Builder()
+        .setMediaId(s.id.toString())
+        .setUri(s.uri)
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(s.title).setArtist(s.artist).setAlbumTitle(s.album).build())
+        .build()
+
+    fun toggle() { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
+    fun next() { controller?.seekToNextMediaItem() }
+    fun previous() {
+        controller?.let { if (it.currentPosition > 3000) it.seekTo(0) else it.seekToPreviousMediaItem() }
+    }
+    fun seekTo(ms: Long) { controller?.seekTo(ms) }
+    fun toggleShuffle() { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
+    fun cycleRepeat() {
+        controller?.let {
+            it.repeatMode = when (it.repeatMode) {
+                M3Player.REPEAT_MODE_OFF -> M3Player.REPEAT_MODE_ALL
+                M3Player.REPEAT_MODE_ALL -> M3Player.REPEAT_MODE_ONE
+                else -> M3Player.REPEAT_MODE_OFF
+            }
+        }
+    }
+
+    private val sleepRunnable = Runnable { controller?.pause(); sleepEndsAt = 0L }
+    fun setSleep(minutes: Int) {
+        handler.removeCallbacks(sleepRunnable)
+        if (minutes <= 0) { sleepEndsAt = 0L; return }
+        sleepEndsAt = System.currentTimeMillis() + minutes * 60_000L
+        handler.postDelayed(sleepRunnable, minutes * 60_000L)
+    }
+}

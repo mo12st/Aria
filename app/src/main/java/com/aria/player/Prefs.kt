@@ -1,0 +1,87 @@
+package com.aria.player
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.ds: DataStore<Preferences> by preferencesDataStore("aria")
+
+data class Settings(
+    val themeMode: Int = 0,
+    val amoled: Boolean = false,
+    val dynamic: Boolean = true,
+    val accent: Int = 0,
+    val language: String = "",
+    val showLyrics: Boolean = true,
+    val lyricsSize: Int = 22,
+    val lyricsSync: Boolean = true,
+    val lyricsAuto: Boolean = true,
+    val keepScreenOn: Boolean = false,
+    val speed: Float = 1f,
+    val skipSilence: Boolean = false,
+    val bass: Int = 0,
+    val virtualizer: Int = 0,
+    val minLenSec: Int = 30,
+    val sort: Int = 0,
+    val roundArt: Boolean = true,
+    val artInLists: Boolean = true,
+    val pauseOnUnplug: Boolean = true,
+    val lyricsFolder: String = "",
+    val gridColumns: Int = 2,
+)
+
+object Prefs {
+    private lateinit var ctx: Context
+    fun init(c: Context) { ctx = c.applicationContext }
+
+    private val THEME = intPreferencesKey("theme"); private val AMOLED = booleanPreferencesKey("amoled")
+    private val DYN = booleanPreferencesKey("dyn"); private val ACC = intPreferencesKey("acc")
+    private val LANG = stringPreferencesKey("lang"); private val SHOWLY = booleanPreferencesKey("showly")
+    private val LYSIZE = intPreferencesKey("lysize"); private val LYSYNC = booleanPreferencesKey("lysync")
+    private val LYAUTO = booleanPreferencesKey("lyauto"); private val KEEP = booleanPreferencesKey("keep")
+    private val SPEED = floatPreferencesKey("speed"); private val SKIP = booleanPreferencesKey("skip")
+    private val BASS = intPreferencesKey("bass"); private val VIRT = intPreferencesKey("virt")
+    private val MINLEN = intPreferencesKey("minlen"); private val SORT = intPreferencesKey("sort")
+    private val ROUND = booleanPreferencesKey("round"); private val ARTL = booleanPreferencesKey("artl")
+    private val UNPLUG = booleanPreferencesKey("unplug"); private val LYFOLD = stringPreferencesKey("lyfolder")
+    private val GRID = intPreferencesKey("grid")
+
+    val settings: Flow<Settings> get() = ctx.ds.data.map { p ->
+        val d = Settings()
+        Settings(
+            p[THEME] ?: d.themeMode, p[AMOLED] ?: d.amoled, p[DYN] ?: d.dynamic, p[ACC] ?: d.accent,
+            p[LANG] ?: d.language, p[SHOWLY] ?: d.showLyrics, p[LYSIZE] ?: d.lyricsSize, p[LYSYNC] ?: d.lyricsSync,
+            p[LYAUTO] ?: d.lyricsAuto, p[KEEP] ?: d.keepScreenOn, p[SPEED] ?: d.speed, p[SKIP] ?: d.skipSilence,
+            p[BASS] ?: d.bass, p[VIRT] ?: d.virtualizer, p[MINLEN] ?: d.minLenSec, p[SORT] ?: d.sort,
+            p[ROUND] ?: d.roundArt, p[ARTL] ?: d.artInLists, p[UNPLUG] ?: d.pauseOnUnplug,
+            p[LYFOLD] ?: d.lyricsFolder, p[GRID] ?: d.gridColumns,
+        )
+    }
+
+    suspend fun edit(block: (MutablePreferences) -> Unit) { ctx.ds.edit { block(it) } }
+
+    suspend fun setTheme(v: Int) = edit { it[THEME] = v }
+    suspend fun setAmoled(v: Boolean) = edit { it[AMOLED] = v }
+    suspend fun setDynamic(v: Boolean) = edit { it[DYN] = v }
+    suspend fun setAccent(v: Int) = edit { it[ACC] = v }
+    suspend fun setLanguage(v: String) = edit { it[LANG] = v }
+    suspend fun setShowLyrics(v: Boolean) = edit { it[SHOWLY] = v }
+    suspend fun setLyricsSize(v: Int) = edit { it[LYSIZE] = v }
+    suspend fun setLyricsSync(v: Boolean) = edit { it[LYSYNC] = v }
+    suspend fun setLyricsAuto(v: Boolean) = edit { it[LYAUTO] = v }
+    suspend fun setKeepScreenOn(v: Boolean) = edit { it[KEEP] = v }
+    suspend fun setSpeed(v: Float) = edit { it[SPEED] = v }
+    suspend fun setSkipSilence(v: Boolean) = edit { it[SKIP] = v }
+    suspend fun setBass(v: Int) = edit { it[BASS] = v }
+    suspend fun setVirtualizer(v: Int) = edit { it[VIRT] = v }
+    suspend fun setMinLen(v: Int) = edit { it[MINLEN] = v }
+    suspend fun setSort(v: Int) = edit { it[SORT] = v }
+    suspend fun setRoundArt(v: Boolean) = edit { it[ROUND] = v }
+    suspend fun setArtInLists(v: Boolean) = edit { it[ARTL] = v }
+    suspend fun setPauseOnUnplug(v: Boolean) = edit { it[UNPLUG] = v }
+    suspend fun setLyricsFolder(v: String) = edit { it[LYFOLD] = v }
+    suspend fun setGrid(v: Int) = edit { it[GRID] = v }
+}
