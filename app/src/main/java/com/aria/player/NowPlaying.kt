@@ -32,6 +32,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.shadow
@@ -188,8 +189,8 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     } catch (_: Exception) {
                         Toast.makeText(ctx, tr0(ctx, "No system equalizer found", "لا يوجد معادل صوت في النظام"), Toast.LENGTH_SHORT).show()
                     }
+                }, tint = dim)
             }
-        }
         }
     }
 
