@@ -68,4 +68,9 @@ shot ar_now_lyrics --es aria_lang ar --ez aria_play true --ez aria_now true --ez
 shot ar_settings --es aria_lang ar --ei aria_tab 3
 shot ar_library --es aria_lang ar --ei aria_tab 2
 shot eg_home --es aria_lang ar-EG --ei aria_tab 0 --ez aria_play true
+# audio latency diagnostics (ANC experiment)
+adb shell am force-stop com.aria.player
+adb shell am start -n com.aria.player/.MainActivity --ez aria_demo true --ez aria_diag true
+sleep 10
+adb logcat -d -s AriaDiag > shots/diag.txt 2>&1 || true
 ls -la shots
