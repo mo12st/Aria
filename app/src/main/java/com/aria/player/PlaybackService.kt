@@ -67,6 +67,7 @@ class PlaybackService : MediaSessionService() {
         virtFx = try { Virtualizer(0, id) } catch (_: Exception) { null }
         eqFx = try { Equalizer(0, id) } catch (_: Exception) { null }
         loudFx = try { LoudnessEnhancer(id) } catch (_: Exception) { null }
+        AudioFxInfo.learnFromSession(bassFx, virtFx, eqFx, loudFx)
         applyFx()
     }
 
@@ -113,6 +114,20 @@ object AudioFxInfo {
     var eqBandCount = 0; var eqFreqs: List<Int> = emptyList()
     var eqMinLevel = -1500; var eqMaxLevel = 1500
     var bassSupported = false; var virtSupported = false; var loudnessSupported = false
+    /** Updates support flags from effects created on the real playback session. */
+    fun learnFromSession(b: BassBoost?, v: Virtualizer?, e: Equalizer?, l: LoudnessEnhancer?) {
+        if (e != null && !eqSupported) {
+            eqSupported = true
+            eqPresets = (0 until e.numberOfPresets).map { e.getPresetName(it.toShort()) }
+            eqBandCount = e.numberOfBands.toInt()
+            eqFreqs = (0 until e.numberOfBands).map { e.getCenterFreq(it.toShort()) }
+            eqMinLevel = e.bandLevelRange[0].toInt(); eqMaxLevel = e.bandLevelRange[1].toInt()
+        }
+        if (b != null && b.strengthSupported) bassSupported = true
+        if (v != null && v.strengthSupported) virtSupported = true
+        if (l != null) loudnessSupported = true
+        probed = true
+    }
     fun probe() {
         if (probed) return; probed = true
         try {
