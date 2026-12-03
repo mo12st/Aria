@@ -42,11 +42,7 @@ fun fmt(ms: Long): String {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(width = 4.dp, height = 20.dp).clip(RoundedCornerShape(2.dp)).background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)))))
-        Spacer(Modifier.width(10.dp))
-        Text(text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-    }
+    Text(text, Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
 }
 
 @Composable
@@ -445,7 +441,7 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
     LaunchedEffect(song.id) { while (true) { pos = Player.position(); kotlinx.coroutines.delay(500) } }
     val dur = Player.durationMs.coerceAtLeast(1L)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(tint).clickable(onClick = onOpen)
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(tint).clickable(onClick = onOpen)
             .pointerInput(song.id) {
                 var dx = 0f
                 detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {

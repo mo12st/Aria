@@ -133,24 +133,25 @@ fun FloatingNav(tab: Int, onSelect: (Int) -> Unit) {
         Triple(tr("Home", "الرئيسية", "الرئيسية"), AI.Home, 0), Triple(tr("Search", "بحث", "بحث"), AI.Search, 1),
         Triple(tr("Library", "المكتبة", "مكتبتي"), AI.Library, 2),
     )
+    val bgc = MaterialTheme.colorScheme.background
     Row(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(if (look?.retro == 2) 0.dp else 28.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (look?.bg != null) 0.9f else 0.95f))
-            .retroDecor(look, RoundedCornerShape(28.dp))
-            .padding(6.dp),
+        Modifier.fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(bgc.copy(alpha = 0.0f), bgc.copy(alpha = 0.94f), bgc)))
+            .navigationBarsPadding().padding(top = 14.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         items.forEach { (label, icon, i) ->
             val sel = tab == i
-            val bg by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent, tween(220), label = "nb")
-            val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, tween(220), label = "nf")
+            val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant, tween(200), label = "nf")
+            val sc by animateFloatAsState(if (sel) 1.08f else 1f, tween(200), label = "ns")
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(bg).pressable { onSelect(i) }.padding(vertical = 8.dp),
+                Modifier.weight(1f).pressable { onSelect(i) }.padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AIcon(icon, tint = fg, size = 22.dp, stroke = if (sel) 2.2f else 1.8f)
+                Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) { AIcon(icon, tint = fg, size = 25.dp, stroke = if (sel) 2.4f else 1.7f) }
+                Spacer(Modifier.height(3.dp))
                 Text(label, fontSize = 11.sp, color = fg, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                Box(Modifier.padding(top = 3.dp).size(width = if (sel) 16.dp else 0.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary))
             }
         }
     }
