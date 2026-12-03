@@ -135,24 +135,6 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 }
                 Box {
                     Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable { menu = true }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.MoreVert, null, tint = white) }
-                    DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text(tr("Add to playlist", "إضافة إلى قائمة", "ضيف لقائمة")) }, { menu = false; dialog = "playlist" }, leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, null) })
-                        DropdownMenuItem({ Text(if (Player.sleepEndsAt > 0) tr("Sleep timer (on)", "مؤقت النوم (مفعّل)", "مؤقت النوم (شغّال)") else tr("Sleep timer", "مؤقت النوم", "مؤقت النوم")) }, { menu = false; dialog = "sleep" }, leadingIcon = { Icon(Icons.Rounded.Bedtime, null) })
-                        DropdownMenuItem({ Text(if (s.eqOn) tr("Equalizer: on", "المعادل: مفعّل", "الإيكولايزر: شغّال") else tr("Equalizer: off", "المعادل: متوقف", "الإيكولايزر: مقفول")) }, { menu = false; scope.launch { Prefs.setEqOn(!s.eqOn) } }, leadingIcon = { Icon(Icons.Rounded.GraphicEq, null) })
-                        DropdownMenuItem({ Text(if (s.translateOn) tr("Translation: on", "الترجمة: مفعّلة", "الترجمة: شغّالة") else tr("Translate lyrics", "ترجمة الكلمات", "ترجم الكلمات")) }, {
-                            menu = false
-                            if (s.translateOn) scope.launch { Prefs.setTranslateOn(false) }
-                            else if (s.translateAck) scope.launch { Prefs.setTranslateOn(true) } else askTranslate = true
-                        }, leadingIcon = { Icon(Icons.Rounded.Translate, null) })
-                        DropdownMenuItem({ Text(tr("Open in Spotify", "افتح في سبوتيفاي", "افتح في سبوتيفاي")) }, { menu = false; song?.let { SpotifyBridge.openSong(ctx, it, noSpotifyMsg) } }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
-                        DropdownMenuItem({ Text(tr("Share track", "شارك الأغنية", "شير الأغنية")) }, { menu = false; song?.let { SpotifyBridge.shareSong(ctx, it, shareTitle) } }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
-                        DropdownMenuItem({ Text(tr("Search lyrics online", "ابحث عن الكلمات", "دوّر على الكلمات")) }, { menu = false; dialog = "search" }, leadingIcon = { Icon(Icons.Rounded.Search, null) })
-                        DropdownMenuItem({ Text(tr("Import lyrics file", "استيراد ملف كلمات", "استورد ملف كلمات")) }, { menu = false; importLauncher.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Rounded.FileOpen, null) })
-                        DropdownMenuItem({ Text(tr("Paste lyrics", "لصق الكلمات", "الصق الكلمات")) }, { menu = false; dialog = "paste" }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
-                        DropdownMenuItem({ Text(tr("Remove saved lyrics", "حذف الكلمات المحفوظة", "امسح الكلمات المحفوظة")) }, {
-                            menu = false; song?.let { LyricsRepo.clear(ctx, it); reload++ }
-                        }, leadingIcon = { Icon(Icons.Rounded.Delete, null) })
-                    }
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -225,6 +207,54 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 }
             }
         }
+
+    if (menu) {
+        data class MI(val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String, val danger: Boolean = false, val act: () -> Unit)
+        val groups = listOf(
+            listOf(
+                MI(Icons.Rounded.PlaylistAdd, tr("Add to playlist", "إضافة إلى قائمة", "ضيف لقائمة")) { dialog = "playlist" },
+                MI(Icons.Rounded.Bedtime, if (Player.sleepEndsAt > 0) tr("Sleep timer (on)", "مؤقت النوم (مفعّل)", "مؤقت النوم (شغّال)") else tr("Sleep timer", "مؤقت النوم", "مؤقت النوم")) { dialog = "sleep" },
+                MI(Icons.Rounded.GraphicEq, if (s.eqOn) tr("Equalizer: on", "المعادل: مفعّل", "الإيكولايزر: شغّال") else tr("Equalizer: off", "المعادل: متوقف", "الإيكولايزر: مقفول")) { scope.launch { Prefs.setEqOn(!s.eqOn) } },
+            ),
+            listOf(
+                MI(Icons.Rounded.OpenInNew, tr("Open in Spotify", "افتح في سبوتيفاي", "افتح في سبوتيفاي")) { song?.let { SpotifyBridge.openSong(ctx, it, noSpotifyMsg) } },
+                MI(Icons.Rounded.Share, tr("Share track", "شارك الأغنية", "شير الأغنية")) { song?.let { SpotifyBridge.shareSong(ctx, it, shareTitle) } },
+            ),
+            listOf(
+                MI(Icons.Rounded.Translate, if (s.translateOn) tr("Translation: on", "الترجمة: مفعّلة", "الترجمة: شغّالة") else tr("Translate lyrics", "ترجمة الكلمات", "ترجم الكلمات")) {
+                    if (s.translateOn) scope.launch { Prefs.setTranslateOn(false) }
+                    else if (s.translateAck) scope.launch { Prefs.setTranslateOn(true) } else askTranslate = true
+                },
+                MI(Icons.Rounded.Search, tr("Search lyrics online", "ابحث عن الكلمات", "دوّر على الكلمات")) { dialog = "search" },
+                MI(Icons.Rounded.FileOpen, tr("Import lyrics file", "استيراد ملف كلمات", "استورد ملف كلمات")) { importLauncher.launch(arrayOf("*/*")) },
+                MI(Icons.Rounded.ContentPaste, tr("Paste lyrics", "لصق الكلمات", "الصق الكلمات")) { dialog = "paste" },
+                MI(Icons.Rounded.Delete, tr("Remove saved lyrics", "حذف الكلمات المحفوظة", "امسح الكلمات المحفوظة"), true) { song?.let { LyricsRepo.clear(ctx, it); reload++ } },
+            ),
+        )
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { menu = false }) {
+            Column(
+                Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(top = 56.dp, end = 16.dp, start = 56.dp)
+                    .shadow(24.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp))
+                    .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color(0xFF12141C), 0.7f).copy(alpha = 0.97f), Color(0xFF12141C).copy(alpha = 0.97f))))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(28.dp))
+                    .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}
+                    .padding(vertical = 8.dp),
+            ) {
+                groups.forEachIndexed { gi, g ->
+                    if (gi > 0) Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.1f)))
+                    g.forEach { m ->
+                        Row(Modifier.fillMaxWidth().clickable { menu = false; m.act() }.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(36.dp).clip(CircleShape).background(if (m.danger) Color(0x33FF6B6B) else Color.White.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                                Icon(m.icon, null, Modifier.size(20.dp), tint = if (m.danger) Color(0xFFFF8A8A) else white)
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Text(m.label, color = if (m.danger) Color(0xFFFF8A8A) else white, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+        }
+    }
     }
 
     if (askTranslate) AlertDialog(
