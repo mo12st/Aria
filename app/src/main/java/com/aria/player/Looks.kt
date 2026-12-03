@@ -79,13 +79,13 @@ fun staticLook(id: String): Look? = when (id) {
         Color(0x661A0B12), shapes(20))
     "ink" -> Look(id, "Ink", "حبر", "حبر",
         dark(Color(0xFFE8B04A), Color(0xFF0A0A0C), Color(0xFF111114), Color(0xFF1A1A1F), Color(0xFFF2EFE9), Color(0xFFA9A59E)),
-        null, Color(0xE60A0A0C), shapes(12)),
+        null, Color(0xE60A0A0C), shapes(12))
     "paper" -> Look(id, "Paper", "ورق", "ورق",
         lightColorScheme(
             primary = Color(0xFF9A6A12), onPrimary = Color.White, secondary = Color(0xFF9A6A12), tertiary = Color(0xFF9A6A12),
             background = Color(0xFFF6F3EC), surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFEAE5DA),
             onBackground = Color(0xFF141413), onSurface = Color(0xFF141413), onSurfaceVariant = Color(0xFF5E5A52)),
-        null, Color(0xE6F6F3EC), shapes(12)),
+        null, Color(0xE6F6F3EC), shapes(12))
     "mocha" -> Look(id, "Mocha", "موكا", "موكا",
         dark(Color(0xFFE6B98A), Color(0xFF120D0A), Color(0x2EFFFFFF), Color(0x2EFFFFFF), Color(0xFFF7EEE6), Color(0xFFC9B3A0), Color(0xFFD9A066)),
         Brush.verticalGradient(listOf(Color(0xFF3B2618), Color(0xFF241812), Color(0xFF120D0A))),
