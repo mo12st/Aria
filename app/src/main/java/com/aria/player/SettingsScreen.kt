@@ -35,35 +35,51 @@ private fun Section(title: String) {
 }
 
 @Composable
-private fun SwitchRow(title: String, sub: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun RowIconBox(k: AI) {
+    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)), contentAlignment = Alignment.Center) {
+        AIcon(k, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    Box(Modifier.padding(start = 64.dp, end = 16.dp).fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)))
+}
+
+@Composable
+private fun SwitchRow(icon: AI, title: String, sub: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
+        leadingContent = { RowIconBox(icon) },
         headlineContent = { Text(title) },
         supportingContent = sub?.let { { Text(it) } },
         trailingContent = { GlowToggle(checked, onChange) },
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         modifier = Modifier.clickable { onChange(!checked) },
     )
+    RowDivider()
 }
 
 @Composable
-private fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0, label: (Float) -> String, onDone: (Float) -> Unit) {
+private fun SliderRow(icon: AI, title: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0, label: (Float) -> String, onDone: (Float) -> Unit) {
     var v by remember(value) { mutableFloatStateOf(value) }
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-        Row { Text(title, Modifier.weight(1f)); Text(label(v), color = MaterialTheme.colorScheme.primary) }
-        Slider(v, { v = it }, valueRange = range, steps = steps, onValueChangeFinished = { onDone(v) })
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) { RowIconBox(icon); Spacer(Modifier.width(16.dp)); Text(title, Modifier.weight(1f), fontSize = 16.sp); Text(label(v), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold) }
+        Slider(v, { v = it }, Modifier.padding(start = 48.dp), valueRange = range, steps = steps, onValueChangeFinished = { onDone(v) })
     }
+    RowDivider()
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ChoiceRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-        Text(title)
-        Spacer(Modifier.height(6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEachIndexed { i, n -> FilterChip(selected == i, { onSelect(i) }, label = { Text(n, maxLines = 1, softWrap = false) }) }
+private fun ChoiceRow(icon: AI, title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) { RowIconBox(icon); Spacer(Modifier.width(16.dp)); Text(title, fontSize = 16.sp) }
+        Spacer(Modifier.height(10.dp))
+        FlowRow(Modifier.padding(start = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { i, n -> Pill(n, selected == i) { onSelect(i) } }
         }
     }
+    RowDivider()
 }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -101,10 +117,10 @@ item { SectionCard(q, tr("Appearance", "المظهر"), AI.Moon, "look theme dar
                 }
                 Spacer(Modifier.height(8.dp))
                 if (s.look == "streamline") {
-                    ChoiceRow(tr("Mode", "الوضع", "الوضع"), listOf(tr("System", "النظام"), tr("Light", "فاتح"), tr("Dark", "داكن")), s.themeMode) { scope.launch { Prefs.setTheme(it) } }
-                    SwitchRow(tr("AMOLED black", "أسود AMOLED"), tr("Pure black background in dark theme", "خلفية سوداء تماما في السمة الداكنة"), s.amoled) { scope.launch { Prefs.setAmoled(it) } }
+                    ChoiceRow(AI.Moon, tr("Mode", "الوضع", "الوضع"), listOf(tr("System", "النظام"), tr("Light", "فاتح"), tr("Dark", "داكن")), s.themeMode) { scope.launch { Prefs.setTheme(it) } }
+                    SwitchRow(AI.Moon, tr("AMOLED black", "أسود AMOLED"), tr("Pure black background in dark theme", "خلفية سوداء تماما في السمة الداكنة"), s.amoled) { scope.launch { Prefs.setAmoled(it) } }
                 }
-                if (s.look in LEGACY_LOOKS) SwitchRow(tr("Dynamic colors", "ألوان ديناميكية"), tr("Use wallpaper colors (Android 12+)", "ألوان الخلفية (أندرويد 12+)"), s.dynamic) { scope.launch { Prefs.setDynamic(it) } }
+                if (s.look in LEGACY_LOOKS) SwitchRow(AI.Eq, tr("Dynamic colors", "ألوان ديناميكية"), tr("Use wallpaper colors (Android 12+)", "ألوان الخلفية (أندرويد 12+)"), s.dynamic) { scope.launch { Prefs.setDynamic(it) } }
                 if (s.look in LEGACY_LOOKS) Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                     Text(tr("Accent color", "لون التمييز"))
                     Spacer(Modifier.height(8.dp))
@@ -138,25 +154,25 @@ item { SectionCard(q, tr("Appearance", "المظهر"), AI.Moon, "look theme dar
                     }
                     Text(tr("The launcher may take a few seconds to refresh.", "قد يستغرق المشغل بضع ثوان ليحدّث الأيقونة."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                ChoiceRow(tr("Language", "اللغة"), listOf(tr("System", "النظام"), "English", "العربية", "مصري"), listOf("", "en", "ar", "ar-EG").indexOf(s.language).coerceAtLeast(0)) {
+                ChoiceRow(AI.Translate, tr("Language", "اللغة"), listOf(tr("System", "النظام"), "English", "العربية", "مصري"), listOf("", "en", "ar", "ar-EG").indexOf(s.language).coerceAtLeast(0)) {
                     scope.launch { Prefs.setLanguage(listOf("", "en", "ar", "ar-EG")[it]) }
                 }
-                SwitchRow(tr("Round artwork corners", "زوايا دائرية للأغلفة"), null, s.roundArt) { scope.launch { Prefs.setRoundArt(it) } }
-                SwitchRow(tr("Artwork in lists", "الأغلفة في القوائم"), null, s.artInLists) { scope.launch { Prefs.setArtInLists(it) } }
-                SliderRow(tr("Album grid columns", "أعمدة الألبومات"), s.gridColumns.toFloat(), 2f..4f, 1, { it.toInt().toString() }) { scope.launch { Prefs.setGrid(it.toInt()) } }
-                SwitchRow(tr("Keep screen on in player", "إبقاء الشاشة مضاءة في المشغل"), null, s.keepScreenOn) { scope.launch { Prefs.setKeepScreenOn(it) } }
+                SwitchRow(AI.Note, tr("Round artwork corners", "زوايا دائرية للأغلفة"), null, s.roundArt) { scope.launch { Prefs.setRoundArt(it) } }
+                SwitchRow(AI.Library, tr("Artwork in lists", "الأغلفة في القوائم"), null, s.artInLists) { scope.launch { Prefs.setArtInLists(it) } }
+                SliderRow(AI.Library, tr("Album grid columns", "أعمدة الألبومات"), s.gridColumns.toFloat(), 2f..4f, 1, { it.toInt().toString() }) { scope.launch { Prefs.setGrid(it.toInt()) } }
+                SwitchRow(AI.Play, tr("Keep screen on in player", "إبقاء الشاشة مضاءة في المشغل"), null, s.keepScreenOn) { scope.launch { Prefs.setKeepScreenOn(it) } }
 
 } }
 item { SectionCard(q, tr("Lyrics", "الكلمات"), AI.Lyrics, "lyrics translate translation engine online offline folder size") {
-                SwitchRow(tr("Show lyrics in player", "عرض الكلمات في المشغل"), null, s.showLyrics) { scope.launch { Prefs.setShowLyrics(it) } }
-                SwitchRow(tr("Highlight current line", "تمييز السطر الحالي"), tr("Follows the song when the lyrics have timestamps", "يتبع الأغنية عند وجود توقيت"), s.lyricsSync) { scope.launch { Prefs.setLyricsSync(it) } }
-                SwitchRow(tr("Find lyrics online automatically", "البحث عن الكلمات تلقائيا"), tr("Uses LRCLIB when none are found locally. Results are saved for offline use.", "يستخدم LRCLIB عند عدم وجودها محليا. تُحفظ النتائج للاستخدام دون إنترنت."), s.lyricsAuto) { scope.launch { Prefs.setLyricsAuto(it) } }
-                SwitchRow(tr("Translate lyrics", "ترجمة الكلمات", "ترجمة الكلمات"), tr("Machine translation shown under each line (engine below). Also a button in the player.", "ترجمة آلية على جهازك (ML Kit) تظهر تحت كل سطر. وهناك زر في المشغل.", "ترجمة آلية على موبايلك (ML Kit) تحت كل سطر. وفيه زرار في المشغل."), s.translateOn) { scope.launch { Prefs.setTranslateAck(true); Prefs.setTranslateOn(it) } }
-                ChoiceRow(tr("Translation engine", "محرك الترجمة", "محرك الترجمة"), listOf("ML Kit (" + tr("offline", "دون إنترنت", "أوفلاين") + ")", "MyMemory (" + tr("online", "عبر الإنترنت", "أونلاين") + ")"), s.translateProvider) { i ->
+                SwitchRow(AI.Lyrics, tr("Show lyrics in player", "عرض الكلمات في المشغل"), null, s.showLyrics) { scope.launch { Prefs.setShowLyrics(it) } }
+                SwitchRow(AI.Lyrics, tr("Highlight current line", "تمييز السطر الحالي"), tr("Follows the song when the lyrics have timestamps", "يتبع الأغنية عند وجود توقيت"), s.lyricsSync) { scope.launch { Prefs.setLyricsSync(it) } }
+                SwitchRow(AI.Search, tr("Find lyrics online automatically", "البحث عن الكلمات تلقائيا"), tr("Uses LRCLIB when none are found locally. Results are saved for offline use.", "يستخدم LRCLIB عند عدم وجودها محليا. تُحفظ النتائج للاستخدام دون إنترنت."), s.lyricsAuto) { scope.launch { Prefs.setLyricsAuto(it) } }
+                SwitchRow(AI.Translate, tr("Translate lyrics", "ترجمة الكلمات", "ترجمة الكلمات"), tr("Machine translation shown under each line (engine below). Also a button in the player.", "ترجمة آلية على جهازك (ML Kit) تظهر تحت كل سطر. وهناك زر في المشغل.", "ترجمة آلية على موبايلك (ML Kit) تحت كل سطر. وفيه زرار في المشغل."), s.translateOn) { scope.launch { Prefs.setTranslateAck(true); Prefs.setTranslateOn(it) } }
+                ChoiceRow(AI.Translate, tr("Translation engine", "محرك الترجمة", "محرك الترجمة"), listOf("ML Kit (" + tr("offline", "دون إنترنت", "أوفلاين") + ")", "MyMemory (" + tr("online", "عبر الإنترنت", "أونلاين") + ")"), s.translateProvider) { i ->
                     if (i == 1 && !s.translateOnlineAck) askOnline = true else scope.launch { Prefs.setTranslateProvider(i) }
                 }
-                ChoiceRow(tr("Translate into", "الترجمة إلى", "الترجمة إلى"), Translator.targets.map { it.second }, Translator.targets.indexOfFirst { it.first == s.translateLang }.coerceAtLeast(0)) { scope.launch { Prefs.setTranslateLang(Translator.targets[it].first) } }
-                SliderRow(tr("Lyrics text size", "حجم خط الكلمات"), s.lyricsSize.toFloat(), 14f..40f, 25, { "${it.toInt()} sp" }) { scope.launch { Prefs.setLyricsSize(it.toInt()) } }
+                ChoiceRow(AI.Translate, tr("Translate into", "الترجمة إلى", "الترجمة إلى"), Translator.targets.map { it.second }, Translator.targets.indexOfFirst { it.first == s.translateLang }.coerceAtLeast(0)) { scope.launch { Prefs.setTranslateLang(Translator.targets[it].first) } }
+                SliderRow(AI.Lyrics, tr("Lyrics text size", "حجم خط الكلمات"), s.lyricsSize.toFloat(), 14f..40f, 25, { "${it.toInt()} sp" }) { scope.launch { Prefs.setLyricsSize(it.toInt()) } }
                 ListItem(
                     headlineContent = { Text(tr("Lyrics folder", "مجلد الكلمات")) },
                     supportingContent = { Text(if (s.lyricsFolder.isBlank()) tr("Not set. Pick a folder with .lrc files.", "غير محدد. اختر مجلدا فيه ملفات lrc.") else s.lyricsFolder.toUri().lastPathSegment ?: "") },
@@ -167,20 +183,20 @@ item { SectionCard(q, tr("Lyrics", "الكلمات"), AI.Lyrics, "lyrics transla
 
 } }
 item { SectionCard(q, tr("Playback", "التشغيل"), AI.Play, "playback speed silence headphones") {
-                SliderRow(tr("Playback speed", "سرعة التشغيل"), s.speed, 0.5f..2f, 14, { "%.2fx".format(it) }) { scope.launch { Prefs.setSpeed(it) } }
-                SwitchRow(tr("Skip silence", "تخطي الصمت"), null, s.skipSilence) { scope.launch { Prefs.setSkipSilence(it) } }
-                SwitchRow(tr("Pause when headphones unplug", "إيقاف مؤقت عند فصل السماعة"), null, s.pauseOnUnplug) { scope.launch { Prefs.setPauseOnUnplug(it) } }
+                SliderRow(AI.Play, tr("Playback speed", "سرعة التشغيل"), s.speed, 0.5f..2f, 14, { "%.2fx".format(it) }) { scope.launch { Prefs.setSpeed(it) } }
+                SwitchRow(AI.Next, tr("Skip silence", "تخطي الصمت"), null, s.skipSilence) { scope.launch { Prefs.setSkipSilence(it) } }
+                SwitchRow(AI.Pause, tr("Pause when headphones unplug", "إيقاف مؤقت عند فصل السماعة"), null, s.pauseOnUnplug) { scope.launch { Prefs.setPauseOnUnplug(it) } }
 
 } }
 item { SectionCard(q, tr("Sound", "الصوت"), AI.Eq, "sound bass virtualizer equalizer") {
-                SliderRow(tr("Bass boost", "تعزيز الباس"), s.bass.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setBass(it.toInt()) } }
-                SliderRow(tr("Virtualizer (surround)", "المحيط الافتراضي"), s.virtualizer.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setVirtualizer(it.toInt()) } }
+                SliderRow(AI.Eq, tr("Bass boost", "تعزيز الباس"), s.bass.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setBass(it.toInt()) } }
+                SliderRow(AI.Eq, tr("Virtualizer (surround)", "المحيط الافتراضي"), s.virtualizer.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setVirtualizer(it.toInt()) } }
                 Text(tr("Bass and virtualizer depend on your device. A full equalizer opens from the player.", "الباس والمحيط يعتمدان على جهازك. المعادل الكامل يُفتح من المشغل."),
                     Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 } }
 item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidden excluded folders duration") {
-                SwitchRow(tr("Show hidden items", "إظهار العناصر المخفية", "اظهر العناصر المخفية"), tr("Shows everything, including call recordings, voice notes and ringtones.", "يعرض كل شيء بما فيه تسجيلات المكالمات والملاحظات الصوتية والنغمات.", "بيعرض كل حاجة حتى تسجيلات المكالمات والملاحظات الصوتية والنغمات."), s.showHidden) { scope.launch { Prefs.setShowHidden(it) } }
+                SwitchRow(AI.Library, tr("Show hidden items", "إظهار العناصر المخفية", "اظهر العناصر المخفية"), tr("Shows everything, including call recordings, voice notes and ringtones.", "يعرض كل شيء بما فيه تسجيلات المكالمات والملاحظات الصوتية والنغمات.", "بيعرض كل حاجة حتى تسجيلات المكالمات والملاحظات الصوتية والنغمات."), s.showHidden) { scope.launch { Prefs.setShowHidden(it) } }
                 var newEx by remember { mutableStateOf("") }
                 Text(tr("Excluded folders", "المجلدات المستبعدة", "المجلدات المستبعدة"), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                 val exList = s.excluded.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -192,7 +208,7 @@ item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidd
                     TextButton({ if (newEx.isNotBlank()) { scope.launch { Prefs.setExcluded((exList + newEx.trim()).joinToString("\n")) }; newEx = "" } }) { Text(tr("Add", "إضافة", "ضيف")) }
                 }
                 TextButton({ scope.launch { Prefs.setExcluded(DEFAULT_EXCLUDED) } }, Modifier.padding(horizontal = 12.dp)) { Text(tr("Reset to defaults", "استعادة الافتراضي", "رجّع الافتراضي")) }
-                SliderRow(tr("Ignore tracks shorter than", "تجاهل المقاطع الأقصر من"), s.minLenSec.toFloat(), 0f..120f, 11, { "${it.toInt()} s" }) { scope.launch { Prefs.setMinLen(it.toInt()) } }
+                SliderRow(AI.Sort, tr("Ignore tracks shorter than", "تجاهل المقاطع الأقصر من"), s.minLenSec.toFloat(), 0f..120f, 11, { "${it.toInt()} s" }) { scope.launch { Prefs.setMinLen(it.toInt()) } }
 
 } }
 item { SectionCard(q, tr("Plugin packs", "حزم الإضافات", "حزم الإضافات"), AI.Plus, "plugins packs cat rainbow trail sprite") {
@@ -330,7 +346,7 @@ private fun PluginsSection(s: Settings) {
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Plugins.installed.forEach { p ->
-        SwitchRow(p.name, if (p.type == "sprite") tr("Animated character on the seek bar", "شخصية متحركة على شريط التقدم", "شخصية بتتحرك على شريط التقدم") else tr("Colored trail behind the progress", "مسار ملوّن خلف التقدم", "مسار ملوّن ورا التقدم"), p.id in on) { v ->
+        SwitchRow(AI.Plus, p.name, if (p.type == "sprite") tr("Animated character on the seek bar", "شخصية متحركة على شريط التقدم", "شخصية بتتحرك على شريط التقدم") else tr("Colored trail behind the progress", "مسار ملوّن خلف التقدم", "مسار ملوّن ورا التقدم"), p.id in on) { v ->
             val others = Plugins.installed.filter { it.type == p.type && it.id != p.id }.map { it.id }.toSet()
             val next = (on - others).let { if (v) it + p.id else it - p.id }
             scope.launch { Prefs.setPluginsOn(next.joinToString(",")) }

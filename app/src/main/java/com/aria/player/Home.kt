@@ -85,7 +85,7 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
     if (!Library.loaded || all.isEmpty()) {
         Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
             if (!Library.loaded) CircularProgressIndicator()
-            else Text(tr("No music found on this device.", "لا توجد موسيقى على هذا الجهاز.", "مفيش أغاني على الموبايل ده."))
+            else EmptyState(AI.Note, tr("No music found on this device", "لا توجد موسيقى على هذا الجهاز", "مفيش أغاني على الموبايل ده"), tr("Add audio files and they show up here. Hidden and very short tracks can be changed in Settings > Library.", "أضف ملفات صوتية وستظهر هنا. يمكن تغيير إعدادات المقاطع المخفية والقصيرة من الإعدادات > المكتبة.", "ضيف ملفات صوت وهتظهر هنا. تقدر تغيّر إعدادات المقاطع المخفية والقصيرة من الإعدادات > المكتبة."))
         }
         return
     }
@@ -358,7 +358,7 @@ fun SearchTab(s: Settings) {
                 }
             }
         } else if (res.isEmpty()) {
-            Text(tr("Nothing found.", "لا توجد نتائج.", "ملقيناش حاجة."), Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            EmptyState(AI.Search, tr("Nothing found", "لا توجد نتائج", "ملقيناش حاجة"), tr("Try a different title, artist or album.", "جرّب عنوانا أو فنانا أو ألبوما آخر.", "جرّب اسم أغنية أو فنان أو ألبوم تاني."), Modifier.padding(top = 40.dp))
         } else SongList(s, res)
     }
 }
