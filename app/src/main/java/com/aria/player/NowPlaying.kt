@@ -314,7 +314,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 val ls = androidx.compose.foundation.lazy.rememberLazyListState(maxOf(qi - 1, 0))
                 androidx.compose.foundation.lazy.LazyColumn(state = ls, modifier = Modifier.weight(1f)) {
-                    androidx.compose.foundation.lazy.itemsIndexed(qs) { i, sg ->
+                    itemsIndexed(qs) { i, sg ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (i == qi) Color.White.copy(alpha = 0.10f) else Color.Transparent).clickable { Player.skipTo(i) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Artwork(sg, Modifier.size(48.dp), 128, true)
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
