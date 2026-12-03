@@ -56,14 +56,6 @@ val KufiFamily = FontFamily(
     }
 )
 
-/** Latin: serif display titles over Inter text. Arabic: Kufi throughout. */
-fun premiumTypography(arabic: Boolean, text: FontFamily = InterFamily): Typography {
-    if (arabic) return editorialTypography(KufiFamily)
-    val b = editorialTypography(text)
-    val d = DisplayFamily
-    return b.copy(
-        displayLarge = b.displayLarge.copy(fontFamily = d), displayMedium = b.displayMedium.copy(fontFamily = d), displaySmall = b.displaySmall.copy(fontFamily = d),
-        headlineLarge = b.headlineLarge.copy(fontFamily = d), headlineMedium = b.headlineMedium.copy(fontFamily = d), headlineSmall = b.headlineSmall.copy(fontFamily = d),
-        titleLarge = b.titleLarge.copy(fontFamily = d),
-    )
-}
+/** One clean sans-serif family keeps the interface modern and readable. Arabic uses Kufi throughout. */
+fun premiumTypography(arabic: Boolean, text: FontFamily = InterFamily): Typography =
+    editorialTypography(if (arabic) KufiFamily else text)
