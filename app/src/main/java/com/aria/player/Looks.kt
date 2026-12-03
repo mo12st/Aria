@@ -44,7 +44,7 @@ private fun Typography.withFont(f: FontFamily) = Typography(
     labelLarge.copy(fontFamily = f), labelMedium.copy(fontFamily = f), labelSmall.copy(fontFamily = f),
 )
 
-fun typographyFor(look: Look): Typography = editorialTypography(look.font ?: InterFamily)
+fun typographyFor(look: Look, arabic: Boolean = false): Typography = if (look.font != null && !arabic) editorialTypography(look.font) else premiumTypography(arabic)
 
 private fun shapes(r: Int) = Shapes(
     RoundedCornerShape(minOf(r, 6).dp), RoundedCornerShape(r.dp), RoundedCornerShape(r.dp), RoundedCornerShape((r + 4).dp), RoundedCornerShape((r + 8).dp),

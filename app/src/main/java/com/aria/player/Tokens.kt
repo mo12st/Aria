@@ -39,3 +39,31 @@ val InterFamily = FontFamily(
         Font(R.font.inter, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
     }
 )
+
+/** Fraunces (OFL) for Latin display titles, a refined serif with variable weight. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val DisplayFamily = FontFamily(
+    listOf(500, 600, 700, 800).map { w ->
+        Font(R.font.fraunces, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    }
+)
+
+/** Noto Kufi Arabic (OFL), used for all text when the app language is Arabic or Egyptian. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val KufiFamily = FontFamily(
+    listOf(400, 500, 600, 700, 800).map { w ->
+        Font(R.font.noto_kufi_arabic, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    }
+)
+
+/** Latin: serif display titles over Inter text. Arabic: Kufi throughout. */
+fun premiumTypography(arabic: Boolean, text: FontFamily = InterFamily): Typography {
+    if (arabic) return editorialTypography(KufiFamily)
+    val b = editorialTypography(text)
+    val d = DisplayFamily
+    return b.copy(
+        displayLarge = b.displayLarge.copy(fontFamily = d), displayMedium = b.displayMedium.copy(fontFamily = d), displaySmall = b.displaySmall.copy(fontFamily = d),
+        headlineLarge = b.headlineLarge.copy(fontFamily = d), headlineMedium = b.headlineMedium.copy(fontFamily = d), headlineSmall = b.headlineSmall.copy(fontFamily = d),
+        titleLarge = b.titleLarge.copy(fontFamily = d),
+    )
+}

@@ -81,6 +81,6 @@ fun resolveLook(s: Settings, id: String = s.look): Look {
 fun AriaTheme(s: Settings, content: @Composable () -> Unit) {
     val look = resolveLook(s)
     androidx.compose.runtime.CompositionLocalProvider(LocalLook provides look) {
-        MaterialTheme(colorScheme = look.scheme, shapes = look.shapes, typography = typographyFor(look), content = content)
+        MaterialTheme(colorScheme = look.scheme, shapes = look.shapes, typography = typographyFor(look, s.language.startsWith("ar") || (s.language.isEmpty() && java.util.Locale.getDefault().language == "ar")), content = content)
     }
 }
