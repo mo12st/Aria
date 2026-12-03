@@ -195,6 +195,9 @@ item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidd
                 SliderRow(tr("Ignore tracks shorter than", "تجاهل المقاطع الأقصر من"), s.minLenSec.toFloat(), 0f..120f, 11, { "${it.toInt()} s" }) { scope.launch { Prefs.setMinLen(it.toInt()) } }
 
 } }
+item { SectionCard(q, tr("Plugin packs", "حزم الإضافات", "حزم الإضافات"), AI.Plus, "plugins packs cat rainbow trail sprite") {
+                    PluginsSection(s)
+} }
 item { SectionCard(q, tr("Updates", "التحديثات", "التحديثات"), AI.Down, "updates version download install") {
                 UpdateRow()
 } }
@@ -312,4 +315,41 @@ private fun ProfileCard(s: Settings) {
             }
         }
     }
+}
+
+@Composable
+private fun PluginsSection(s: Settings) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { Plugins.reload(ctx) }
+    val on = s.pluginsOn.split(',').filter { it.isNotBlank() }.toSet()
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+        Text(tr("Packs are data only (a manifest and an image). They download from github.com/mo12st/Aria, are checked against a published SHA-256, and no code runs. Only one sprite and one trail can be on at a time.",
+            "الحزم بيانات فقط (ملف وصف وصورة). تُنزَّل من github.com/mo12st/Aria ويُتحقق منها ببصمة SHA-256 ولا يتم تشغيل أي كود. يمكن تفعيل شخصية واحدة ومسار واحد فقط.",
+            "الحزم بيانات بس (ملف وصف وصورة). بتتنزّل من github.com/mo12st/Aria وبيتأكد منها ببصمة SHA-256 ومفيش كود بيتشغّل. تقدر تفعّل شخصية واحدة ومسار واحد بس."),
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Plugins.installed.forEach { p ->
+        SwitchRow(p.name, if (p.type == "sprite") tr("Animated character on the seek bar", "شخصية متحركة على شريط التقدم", "شخصية بتتحرك على شريط التقدم") else tr("Colored trail behind the progress", "مسار ملوّن خلف التقدم", "مسار ملوّن ورا التقدم"), p.id in on) { v ->
+            val others = Plugins.installed.filter { it.type == p.type && it.id != p.id }.map { it.id }.toSet()
+            val next = (on - others).let { if (v) it + p.id else it - p.id }
+            scope.launch { Prefs.setPluginsOn(next.joinToString(",")) }
+        }
+        TextButton({ Plugins.remove(ctx, p.id); scope.launch { Prefs.setPluginsOn((on - p.id).joinToString(",")) } }, Modifier.padding(start = 12.dp)) { Text(tr("Remove ${p.name}", "إزالة ${p.name}", "شيل ${p.name}")) }
+    }
+    val avail = Plugins.store.filter { sp -> Plugins.installed.none { it.id == sp.id } }
+    avail.forEach { sp ->
+        ListItem(
+            headlineContent = { Text(sp.name) },
+            supportingContent = { Text(sp.description + " (" + (sp.bytes / 1024 + 1) + " KB)") },
+            trailingContent = { FilledTonalButton({ scope.launch { if (Plugins.install(ctx, sp)) Prefs.setPluginsOn((on.filter { id -> Plugins.installed.firstOrNull { it.id == id }?.type != sp.type } + sp.id).joinToString(",")) } }, enabled = !Plugins.busy) { Text(tr("Install", "تثبيت", "نزّل")) } },
+            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        )
+    }
+    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        TextButton({ scope.launch { Plugins.refreshStore() } }, enabled = !Plugins.busy) { Text(tr("Check for packs online", "البحث عن حزم", "دوّر على حزم")) }
+        if (Plugins.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+    }
+    if (Plugins.status == "net") Text(tr("Couldn't reach the pack list. Check your internet connection.", "تعذّر الوصول لقائمة الحزم. تحقق من الإنترنت.", "معرفتش أوصل لقائمة الحزم. اتأكد من النت."), Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+    if (Plugins.status == "hash") Text(tr("The download did not match its published checksum, so it was rejected.", "الملف لا يطابق البصمة المنشورة فتم رفضه.", "الملف مش مطابق للبصمة المنشورة فاتـرفض."), Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
 }

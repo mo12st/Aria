@@ -44,6 +44,7 @@ data class Settings(
     val translateOnlineAck: Boolean = false,
     val profileName: String = "",
     val profilePhoto: String = "",
+    val pluginsOn: String = "",
 )
 
 object Prefs {
@@ -61,7 +62,7 @@ object Prefs {
     private val ROUND = booleanPreferencesKey("round"); private val ARTL = booleanPreferencesKey("artl")
     private val UNPLUG = booleanPreferencesKey("unplug"); private val LYFOLD = stringPreferencesKey("lyfolder")
     private val GRID = intPreferencesKey("grid")
-    private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track"); private val LOOK = stringPreferencesKey("look"); private val EXCL = stringPreferencesKey("excl"); private val HID = booleanPreferencesKey("hid"); private val HSORT = intPreferencesKey("hsort"); private val TRPROV = intPreferencesKey("trprov"); private val TRONL = booleanPreferencesKey("tronl"); private val PNAME = stringPreferencesKey("pname"); private val PPHOTO = stringPreferencesKey("pphoto")
+    private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track"); private val LOOK = stringPreferencesKey("look"); private val EXCL = stringPreferencesKey("excl"); private val HID = booleanPreferencesKey("hid"); private val HSORT = intPreferencesKey("hsort"); private val TRPROV = intPreferencesKey("trprov"); private val TRONL = booleanPreferencesKey("tronl"); private val PNAME = stringPreferencesKey("pname"); private val PPHOTO = stringPreferencesKey("pphoto"); private val PLON = stringPreferencesKey("plon")
 
     val settings: Flow<Settings> get() = ctx.ds.data.map { p ->
         val d = Settings()
@@ -72,7 +73,7 @@ object Prefs {
             p[BASS] ?: d.bass, p[VIRT] ?: d.virtualizer, p[MINLEN] ?: d.minLenSec, p[SORT] ?: d.sort,
             p[ROUND] ?: d.roundArt, p[ARTL] ?: d.artInLists, p[UNPLUG] ?: d.pauseOnUnplug,
             p[LYFOLD] ?: d.lyricsFolder, p[GRID] ?: d.gridColumns,
-            p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck, p[LOOK] ?: d.look, p[EXCL] ?: d.excluded, p[HID] ?: d.showHidden, p[HSORT] ?: d.homeSort, p[TRPROV] ?: d.translateProvider, p[TRONL] ?: d.translateOnlineAck, p[PNAME] ?: d.profileName, p[PPHOTO] ?: d.profilePhoto,
+            p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck, p[LOOK] ?: d.look, p[EXCL] ?: d.excluded, p[HID] ?: d.showHidden, p[HSORT] ?: d.homeSort, p[TRPROV] ?: d.translateProvider, p[TRONL] ?: d.translateOnlineAck, p[PNAME] ?: d.profileName, p[PPHOTO] ?: d.profilePhoto, p[PLON] ?: d.pluginsOn,
         )
     }
 
@@ -107,6 +108,7 @@ object Prefs {
     suspend fun setShowHidden(v: Boolean) = edit { it[HID] = v }
     suspend fun setHomeSort(v: Int) = edit { it[HSORT] = v }
     suspend fun setTranslateProvider(v: Int) = edit { it[TRPROV] = v }
+    suspend fun setPluginsOn(v: String) = edit { it[PLON] = v }
     suspend fun setProfileName(v: String) = edit { it[PNAME] = v }
     suspend fun setProfilePhoto(v: String) = edit { it[PPHOTO] = v }
     suspend fun setTranslateOnlineAck(v: Boolean) = edit { it[TRONL] = v }

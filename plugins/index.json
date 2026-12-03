@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "packs": [
+  {
+   "id": "dancing-cat",
+   "name": "Dancing cat",
+   "type": "sprite",
+   "description": "A little cat that dances on the seek bar while music plays.",
+   "url": "https://github.com/mo12st/Aria/releases/download/plugins-v1/dancing-cat.zip",
+   "sha256": "b18c9e16a42bae5e5b6daf4190daccd4af02ae499e3a8113a26a0538da2f424f",
+   "bytes": 1809
+  },
+  {
+   "id": "rainbow-trail",
+   "name": "Rainbow trail",
+   "type": "trail",
+   "description": "A rainbow that trails behind the seek bar progress.",
+   "url": "https://github.com/mo12st/Aria/releases/download/plugins-v1/rainbow-trail.zip",
+   "sha256": "a1677dbad7e2bf3df7a2c2afbbf448141da81649e91606ec6e7bc95bba0f6a7f",
+   "bytes": 307
+  }
+ ]
+}

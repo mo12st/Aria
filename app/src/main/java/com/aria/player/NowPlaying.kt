@@ -90,6 +90,9 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
         value = withContext(Dispatchers.IO) { Translator.get(ctx, song, l, s.translateLang, s.translateProvider) { st -> value = st } }
     }
     var askTranslate by remember { mutableStateOf(false) }
+    val onSet = remember(s.pluginsOn) { s.pluginsOn.split(',').filter { it.isNotBlank() }.toSet() }
+    val spriteSpec = remember(onSet, Plugins.installed) { Plugins.sprite(onSet) }
+    val trailSpec = remember(onSet, Plugins.installed) { Plugins.trail(onSet) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && song != null) scope.launch(Dispatchers.IO) {
@@ -156,6 +159,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             SeekBar(
                 value = (drag ?: pos.toFloat()).coerceIn(0f, dur.toFloat()), max = dur.toFloat(), color = white,
                 onDrag = { drag = it }, onDone = { drag?.let { Player.seekTo(it.toLong()) }; drag = null },
+                sprite = spriteSpec, trail = trailSpec, playing = Player.isPlaying,
             )
             Row(Modifier.fillMaxWidth()) {
                 Text(fmt((drag ?: pos.toFloat()).toLong()), color = dim, fontSize = 12.sp)

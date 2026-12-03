@@ -156,18 +156,24 @@ fun FloatingNav(tab: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-/** Thin custom seek bar with a growing thumb while dragging. */
+/** Thin custom seek bar. Optional plugin sprite rides the thumb and a trail paints behind the progress. */
 @Composable
-fun SeekBar(value: Float, max: Float, color: Color, onDrag: (Float) -> Unit, onDone: () -> Unit) {
+fun SeekBar(value: Float, max: Float, color: Color, onDrag: (Float) -> Unit, onDone: () -> Unit,
+            sprite: SpriteSpec? = null, trail: TrailSpec? = null, playing: Boolean = false) {
     var dragging by remember { mutableStateOf(false) }
     val th by animateFloatAsState(if (dragging) 9f else 5f, tween(150), label = "thumb")
     var w by remember { mutableFloatStateOf(1f) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val still = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    var clock by remember { mutableLongStateOf(0L) }
+    if ((sprite != null || trail != null) && playing && !still) {
+        LaunchedEffect(Unit) { while (true) { withFrameMillis { clock = it } } }
+    }
+    val tall = sprite != null
     Canvas(
-        Modifier.fillMaxWidth().height(32.dp)
+        Modifier.fillMaxWidth().height(if (tall) 64.dp else 32.dp)
             .onSizeChanged { w = it.width.toFloat().coerceAtLeast(1f) }
-            .pointerInput(max) {
-                detectTapGestures { o -> onDrag((o.x / w).coerceIn(0f, 1f) * max); onDone() }
-            }
+            .pointerInput(max) { detectTapGestures { o -> onDrag((o.x / w).coerceIn(0f, 1f) * max); onDone() } }
             .pointerInput(max) {
                 detectHorizontalDragGestures(
                     onDragStart = { o -> dragging = true; onDrag((o.x / w).coerceIn(0f, 1f) * max) },
@@ -175,11 +181,38 @@ fun SeekBar(value: Float, max: Float, color: Color, onDrag: (Float) -> Unit, onD
                 ) { change, _ -> onDrag((change.position.x / w).coerceIn(0f, 1f) * max) }
             },
     ) {
-        val cy = size.height / 2; val h = if (dragging) 6.dp.toPx() else 4.dp.toPx()
+        val cy = size.height - 16.dp.toPx(); val h = if (dragging) 6.dp.toPx() else 4.dp.toPx()
         val frac = (value / max).coerceIn(0f, 1f)
+        val x = size.width * frac
         drawRoundRect(color.copy(alpha = 0.22f), Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
-        drawRoundRect(color, Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width * frac, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
-        drawCircle(color, th.dp.toPx(), Offset(size.width * frac, cy))
+        if (trail != null && x > 2f) {
+            val total = (10.dp.toPx() * trail.thickness).coerceAtLeast(4.dp.toPx())
+            val bh = total / trail.colors.size
+            val t0 = clock / 400f
+            trail.colors.forEachIndexed { i, c ->
+                val p = Path()
+                val step = 6.dp.toPx(); var px = 0f
+                val top = cy - total / 2 + i * bh
+                val amp = trail.wave * total
+                var first = true
+                while (px <= x) {
+                    val yy = top + kotlin.math.sin((px / 28.dp.toPx()) - t0 * 2f) * amp
+                    if (first) { p.moveTo(px, yy); first = false } else p.lineTo(px, yy)
+                    px += step
+                }
+                val yy = top + kotlin.math.sin((x / 28.dp.toPx()) - t0 * 2f) * amp
+                p.lineTo(x, yy)
+                drawPath(p, c, style = Stroke(bh + 0.6f, cap = StrokeCap.Butt))
+            }
+        } else drawRoundRect(color, Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(x, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
+        if (sprite != null) {
+            val fi = if (playing && !still) ((clock / (1000L / sprite.fps)) % sprite.frames).toInt() else 0
+            val sz = 48.dp.toPx()
+            val bob = if (playing && !still) kotlin.math.sin(clock / 160f) * 2.dp.toPx() else 0f
+            drawImage(sprite.sheet, srcOffset = androidx.compose.ui.unit.IntOffset(fi * sprite.fw, 0), srcSize = androidx.compose.ui.unit.IntSize(sprite.fw, sprite.fh),
+                dstOffset = androidx.compose.ui.unit.IntOffset((x - sz / 2).toInt().coerceIn(0, (size.width - sz).toInt()), (cy - sz + 6.dp.toPx() + bob).toInt()),
+                dstSize = androidx.compose.ui.unit.IntSize(sz.toInt(), sz.toInt()), filterQuality = FilterQuality.None)
+        } else drawCircle(color, th.dp.toPx(), Offset(x, cy))
     }
 }
 
