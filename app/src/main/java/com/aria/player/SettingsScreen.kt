@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.core.net.toUri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 @Composable
@@ -233,6 +235,9 @@ item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidd
 item { SectionCard(q, tr("Plugin packs", "حزم الإضافات", "حزم الإضافات"), AI.Plus, "plugins packs cat rainbow trail sprite") {
                     PluginsSection(s)
 } }
+item { SectionCard(q, tr("Library tools", "أدوات المكتبة", "أدوات المكتبة"), AI.Library, "tools export csv m3u8 json playlist health duplicates missing tags library") {
+                    LibraryToolsSection()
+} }
 item { SectionCard(q, tr("Backup and restore", "النسخ الاحتياطي والاستعادة", "نسخ احتياطي واستعادة"), AI.Down, "backup restore export import json playlists settings") {
                     BackupSection()
 } }
@@ -414,4 +419,47 @@ private fun BackupSection() {
     }
     msg?.let { Text(it, Modifier.padding(horizontal = 20.dp, vertical = 4.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     Text(tr("Restore replaces your current playlists and liked songs with the backup's.", "الاستعادة تستبدل قوائمك وأغانيك المفضلة الحالية بما في النسخة.", "الاستعادة بتبدّل قوايمك واللايكات الحالية باللي في النسخة."), Modifier.padding(horizontal = 20.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun LibraryToolsSection() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val songs = Library.songs
+    var msg by remember { mutableStateOf<String?>(null) }
+    var kind by remember { mutableStateOf("csv") }
+    val health = remember(songs) { LibraryTools.health(songs) }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        if (uri != null) scope.launch {
+            val text = when (kind) { "m3u8" -> LibraryTools.m3u8(songs); "json" -> LibraryTools.json(songs); else -> LibraryTools.csv(songs) }
+            val ok = withContext(Dispatchers.IO) { try { ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null } catch (_: Exception) { false } }
+            msg = if (ok) tr0(ctx, "Exported ${songs.size} songs.", "تم تصدير ${songs.size} أغنية.") else tr0(ctx, "Export failed.", "فشل التصدير.")
+        }
+    }
+    Text(tr("Export your library list (titles, artists, albums, paths). Audio files are never included or uploaded.", "صدّر قائمة مكتبتك (العناوين والفنانين والألبومات والمسارات). ملفات الصوت لا تُضمَّن ولا تُرفع أبدا.", "صدّر قايمة مكتبتك (العناوين والفنانين والألبومات والمسارات). ملفات الصوت مبتتحطش ولا بتترفع أبدا."), Modifier.padding(horizontal = 20.dp, vertical = 4.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton({ kind = "csv"; saver.launch("bocchi-library.csv") }, enabled = songs.isNotEmpty()) { Text("CSV", maxLines = 1) }
+        FilledTonalButton({ kind = "m3u8"; saver.launch("bocchi-library.m3u8") }, enabled = songs.isNotEmpty()) { Text("M3U8", maxLines = 1) }
+        FilledTonalButton({ kind = "json"; saver.launch("bocchi-library.json") }, enabled = songs.isNotEmpty()) { Text("JSON", maxLines = 1) }
+    }
+    msg?.let { Text(it, Modifier.padding(horizontal = 20.dp, vertical = 4.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    Text(tr("Library health", "صحة المكتبة", "صحة المكتبة"), Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), style = MaterialTheme.typography.titleMedium)
+    val lines = listOf(
+        tr("Missing artist", "بلا فنان", "من غير فنان") to health.missingArtist.size,
+        tr("Missing album", "بلا ألبوم", "من غير ألبوم") to health.missingAlbum.size,
+        tr("Missing year", "بلا سنة", "من غير سنة") to health.missingYear.size,
+        tr("Missing genre", "بلا نوع", "من غير نوع") to health.missingGenre.size,
+        tr("Likely duplicates (groups)", "مكررات محتملة (مجموعات)", "تكرارات محتملة (مجموعات)") to health.duplicates.size,
+        tr("Shorter than 30 s", "أقصر من 30 ثانية", "أقصر من 30 ثانية") to health.veryShort.size,
+    )
+    lines.forEach { (n, c) ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+            Text(n, Modifier.weight(1f), fontSize = 14.sp)
+            Text(c.toString(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (c == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+        }
+    }
+    health.duplicates.take(5).forEach { g ->
+        Text("• ${g.first().artist} - ${g.first().title} (${g.size}x)", Modifier.padding(horizontal = 20.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+    Text(tr("Read only: nothing is changed or deleted. Duplicates are matched by title, artist and length.", "للقراءة فقط: لا يتم تغيير أو حذف أي شيء. تتم مطابقة المكررات بالعنوان والفنان والمدة.", "للقراءة بس: مفيش حاجة بتتغيّر أو بتتمسح. التكرارات بتتطابق بالعنوان والفنان والمدة."), Modifier.padding(horizontal = 20.dp, vertical = 6.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
