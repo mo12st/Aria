@@ -38,6 +38,8 @@ shot 03_now_art --ez aria_play true --ez aria_now true --ez aria_lyrics false
 shot 04_now_lyrics --ez aria_play true --ez aria_now true --ez aria_lyrics true
 # now playing overflow menu (Spotify bridge entries)
 shot 23_now_menu --ez aria_play true --ez aria_now true --ez aria_lyrics false --ez aria_menu true
+shot 28_np_poster --ez aria_play true --ez aria_now true --ez aria_lyrics false --ei aria_npstyle 1
+shot 29_np_vinyl --ez aria_play true --ez aria_now true --ez aria_lyrics false --ei aria_npstyle 2
 shot 24_home_playing --ei aria_tab 0 --ez aria_play true
 shot 25_playlist_playing --es aria_open playlist --ez aria_play true
 shot 05_liked --ez aria_open_dummy true --es aria_open liked

@@ -114,6 +114,10 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color(0xFF0A0C12), 0.35f), Color(0xFF0A0C12))))) {
         if (showPane) LivingBackground(song, Modifier.fillMaxSize())
+        if (!showPane && s.npStyle == 1) Box(Modifier.fillMaxWidth().aspectRatio(0.86f)) {
+            Crossfade(song?.id, animationSpec = tween(500), label = "posterFade") { Artwork(song, Modifier.fillMaxSize(), 900, false) }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x80000000), 0.28f to Color.Transparent, 0.5f to Color.Transparent, 1f to Color(0xFF0A0C12))))
+        }
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(28.dp), tint = white) }
@@ -156,15 +160,23 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                         onPaste = { dialog = "paste" },
                     )
                 } else {
-                    Crossfade(song?.id, animationSpec = tween(500), label = "artFade") {
+                    if (s.npStyle == 1) Spacer(Modifier.fillMaxSize()) else if (s.npStyle == 2) {
+                        var angle by remember { mutableFloatStateOf(0f) }
+                        LaunchedEffect(Player.isPlaying) { while (Player.isPlaying) { angle = (angle + 0.6f) % 360f; delay(16) } }
+                        Box(Modifier.fillMaxWidth(0.78f).aspectRatio(1f).shadow(28.dp, CircleShape, ambientColor = tint, spotColor = tint).clip(CircleShape).background(Color(0xFF05060A)), contentAlignment = Alignment.Center) {
+                            Artwork(song, Modifier.fillMaxSize(0.94f).clip(CircleShape).graphicsLayer { rotationZ = angle }, 900, false)
+                            Box(Modifier.fillMaxSize(0.94f).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape))
+                            Box(Modifier.fillMaxSize(0.30f).clip(CircleShape).background(Color(0xFF05060A)), contentAlignment = Alignment.Center) { Box(Modifier.fillMaxSize(0.28f).clip(CircleShape).background(MaterialTheme.colorScheme.primary)) }
+                        }
+                    } else Crossfade(song?.id, animationSpec = tween(500), label = "artFade") {
                         Artwork(song, Modifier.fillMaxWidth(0.8f).aspectRatio(1f).shadow(24.dp, RoundedCornerShape(20.dp), ambientColor = tint, spotColor = tint), 900, s.roundArt)
                     }
                 }
             }
             if (!showPane) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(song?.title ?: "", color = white, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f), horizontalAlignment = if (s.npStyle == 2) Alignment.CenterHorizontally else Alignment.Start) {
+                        Text(song?.title ?: "", color = white, fontSize = if (s.npStyle == 1) 32.sp else 22.sp, fontWeight = if (s.npStyle == 1) FontWeight.ExtraBold else FontWeight.Bold, textAlign = if (s.npStyle == 2) TextAlign.Center else TextAlign.Start, letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(song?.artist ?: "", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (song != null) LikeButton(song.id, white, 24)
@@ -183,13 +195,13 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 Text(fmt(Player.durationMs), color = dim, fontSize = 12.sp)
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).then(if (s.npStyle == 2) Modifier.clip(RoundedCornerShape(40.dp)).background(Color.White.copy(alpha = 0.08f)).padding(vertical = 6.dp) else Modifier), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconPill(AI.Shuffle, { Player.toggleShuffle() }, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else dim)
                 IconPill(AI.Prev, { Player.previous() }, tint = white, box = 48.dp, size = 26.dp)
                 Box(
-                    Modifier.size(62.dp).clip(CircleShape).background(white).pressable { Player.toggle() },
+                    Modifier.size(if (s.npStyle == 1) 72.dp else 62.dp).clip(if (s.npStyle == 1) RoundedCornerShape(24.dp) else CircleShape).background(if (s.npStyle == 0) white else MaterialTheme.colorScheme.primary).pressable { Player.toggle() },
                     contentAlignment = Alignment.Center,
-                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = Color.Black, size = 28.dp) }
+                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = if (s.npStyle == 0) Color.Black else MaterialTheme.colorScheme.onPrimary, size = 28.dp) }
                 IconPill(AI.Next, { Player.next() }, tint = white, box = 48.dp, size = 26.dp)
                 IconPill(if (Player.repeat == M3Player.REPEAT_MODE_ONE) AI.RepeatOne else AI.Repeat, { Player.cycleRepeat() }, tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim)
             }

@@ -57,6 +57,7 @@ data class Settings(
     val spatialOn: Boolean = false,
     val spatialWidth: Int = 40,
     val fxPreset: Int = 0,
+    val npStyle: Int = 0,
 )
 
 object Prefs {
@@ -76,7 +77,7 @@ object Prefs {
     private val GRID = intPreferencesKey("grid")
     private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track"); private val LOOK = stringPreferencesKey("look"); private val EXCL = stringPreferencesKey("excl"); private val HID = booleanPreferencesKey("hid"); private val HSORT = intPreferencesKey("hsort"); private val TRPROV = intPreferencesKey("trprov"); private val TRONL = booleanPreferencesKey("tronl"); private val PNAME = stringPreferencesKey("pname"); private val PPHOTO = stringPreferencesKey("pphoto"); private val PLON = stringPreferencesKey("plon"); private val TRFIRST = booleanPreferencesKey("trfirst")
     private val EQON = booleanPreferencesKey("eqon"); private val EQPRESET = intPreferencesKey("eqpreset"); private val EQBANDS = stringPreferencesKey("eqbands"); private val NORM = booleanPreferencesKey("norm"); private val NORMGAIN = intPreferencesKey("normgain"); private val AMBIENT = booleanPreferencesKey("ambienton"); private val ADAPTIVE = booleanPreferencesKey("adaptiveon")
-    private val SPATON = booleanPreferencesKey("spaton"); private val SPATW = intPreferencesKey("spatw"); private val FXPRE = intPreferencesKey("fxpreset")
+    private val SPATON = booleanPreferencesKey("spaton"); private val SPATW = intPreferencesKey("spatw"); private val FXPRE = intPreferencesKey("fxpreset"); private val NPSTYLE = intPreferencesKey("npstyle")
 
     val settings: Flow<Settings> get() = ctx.ds.data.map { p ->
         val d = Settings()
@@ -89,7 +90,7 @@ object Prefs {
             p[LYFOLD] ?: d.lyricsFolder, p[GRID] ?: d.gridColumns,
             p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck, p[LOOK] ?: d.look, p[EXCL] ?: d.excluded, p[HID] ?: d.showHidden, p[HSORT] ?: d.homeSort, p[TRPROV] ?: d.translateProvider, p[TRONL] ?: d.translateOnlineAck, p[PNAME] ?: d.profileName, p[PPHOTO] ?: d.profilePhoto, p[PLON] ?: d.pluginsOn, p[TRFIRST] ?: d.translateFirst,
             p[EQON] ?: d.eqOn, p[EQPRESET] ?: d.eqPreset, p[EQBANDS] ?: d.eqBands, p[NORM] ?: d.normalize, p[NORMGAIN] ?: d.normGain, p[AMBIENT] ?: d.ambientOn, p[ADAPTIVE] ?: d.adaptiveOn,
-            p[SPATON] ?: d.spatialOn, p[SPATW] ?: d.spatialWidth, p[FXPRE] ?: d.fxPreset,
+            p[SPATON] ?: d.spatialOn, p[SPATW] ?: d.spatialWidth, p[FXPRE] ?: d.fxPreset, p[NPSTYLE] ?: d.npStyle,
         )
     }
 
@@ -139,6 +140,7 @@ object Prefs {
     suspend fun setSpatialOn(v: Boolean) = edit { it[SPATON] = v }
     suspend fun setSpatialWidth(v: Int) = edit { it[SPATW] = v }
     suspend fun setFxPreset(v: Int) = edit { it[FXPRE] = v }
+    suspend fun setNpStyle(v: Int) = edit { it[NPSTYLE] = v }
 
     private val SKIP_BACKUP = setOf("pphoto", "plon")
 
