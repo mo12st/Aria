@@ -33,6 +33,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -91,7 +95,7 @@ fun Modifier.pressable(onClick: () -> Unit): Modifier = composed {
 /** Round icon button with a soft background and press feedback. */
 @Composable
 fun IconPill(k: AI, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onBackground, bg: Color = Color.Transparent, box: Dp = 44.dp, size: Dp = 22.dp) {
-    Box(modifier.size(box).clip(CircleShape).background(bg).pressable(onClick), contentAlignment = Alignment.Center) { AIcon(k, tint = tint, size = size) }
+    Box(modifier.size(box).clip(CircleShape).background(bg).pressable(onClick).semantics { contentDescription = k.name; role = androidx.compose.ui.semantics.Role.Button }, contentAlignment = Alignment.Center) { AIcon(k, tint = tint, size = size) }
 }
 
 @Composable
@@ -145,7 +149,7 @@ fun FloatingNav(tab: Int, onSelect: (Int) -> Unit) {
             val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant, tween(200), label = "nf")
             val sc by animateFloatAsState(if (sel) 1.08f else 1f, tween(200), label = "ns")
             Column(
-                Modifier.weight(1f).pressable { onSelect(i) }.padding(vertical = 6.dp),
+                Modifier.weight(1f).pressable { onSelect(i) }.semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Tab; selected = sel }.padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) { AIcon(icon, tint = fg, size = 25.dp, stroke = if (sel) 2.4f else 1.7f) }

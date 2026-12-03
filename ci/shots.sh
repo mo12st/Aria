@@ -49,6 +49,12 @@ adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
 shot 09_home_light --ei aria_tab 0 --ei aria_theme 1
 shot 10_library_light --ei aria_tab 2 --ei aria_theme 1
 shot 11_playlist_light --es aria_open playlist --ei aria_theme 1
+# queue persistence: play, kill the process, relaunch normally (no demo extras)
+shot 16_restore_play --ei aria_tab 0 --ez aria_play true
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am force-stop com.aria.player
+adb shell am start -n com.aria.player/.MainActivity
+sleep 14; adb exec-out screencap -p > shots/16_restore_after_kill.png
 for l in midnight rose mocha mint sunset; do
   shot look_$l --ei aria_tab 0 --ez aria_play true --es aria_look $l
 done

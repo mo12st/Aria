@@ -62,7 +62,7 @@ fun Root(s: Settings) {
         }
         Player.connect()
     }
-    LaunchedEffect(perm, s.minLenSec, s.excluded, s.showHidden) { if (perm) Library.refresh(s.minLenSec, s.excluded, s.showHidden) }
+    LaunchedEffect(perm, s.minLenSec, s.excluded, s.showHidden) { if (perm) { Library.refresh(s.minLenSec, s.excluded, s.showHidden); if (!(ctx as? android.app.Activity)?.intent?.getBooleanExtra("aria_demo", false).let { it == true }) Player.restoreQueue() } }
 
     val act = ctx as? android.app.Activity
     val ex = act?.intent

@@ -42,7 +42,10 @@ object Player {
             val c = try { f.get() } catch (_: Exception) { return@addListener }
             controller = c
             c.addListener(object : M3Player.Listener {
-                override fun onEvents(player: M3Player, events: M3Player.Events) { sync(player) }
+                override fun onEvents(player: M3Player, events: M3Player.Events) {
+                    sync(player)
+                    if (events.containsAny(M3Player.EVENT_MEDIA_ITEM_TRANSITION, M3Player.EVENT_PLAY_WHEN_READY_CHANGED, M3Player.EVENT_TIMELINE_CHANGED, M3Player.EVENT_POSITION_DISCONTINUITY)) saveQueue()
+                }
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     mediaItem?.mediaId?.toLongOrNull()?.let { History.record(it) }
                 }
@@ -59,6 +62,32 @@ object Player {
         durationMs = if (p.duration > 0) p.duration else 0L
         queueSize = p.mediaItemCount
         current = p.currentMediaItem?.mediaId?.toLongOrNull()?.let { Library.byId[it] }
+    }
+
+    private fun qprefs() = ctx.getSharedPreferences("queue", Context.MODE_PRIVATE)
+
+    /** Persists queue ids, index and position so a killed process can resume where it was. */
+    fun saveQueue() {
+        val c = controller ?: return
+        val n = c.mediaItemCount
+        if (n == 0) return
+        val ids = (0 until n).joinToString(",") { c.getMediaItemAt(it).mediaId }
+        qprefs().edit().putString("ids", ids).putInt("index", c.currentMediaItemIndex).putLong("pos", c.currentPosition.coerceAtLeast(0)).apply()
+    }
+
+    /** Restores the saved queue paused (never auto-plays). Call after the library is loaded. */
+    fun restoreQueue() {
+        val run = run@{
+            val c = controller ?: return@run
+            if (c.mediaItemCount > 0) return@run
+            val q = qprefs()
+            val songs = (q.getString("ids", "") ?: "").split(",").mapNotNull { it.toLongOrNull() }.mapNotNull { Library.byId[it] }
+            if (songs.isEmpty()) return@run
+            val idx = q.getInt("index", 0).coerceIn(0, songs.lastIndex)
+            c.setMediaItems(songs.map { toItem(it) }, idx, q.getLong("pos", 0L))
+            c.prepare()
+        }
+        if (controller == null) { connect(); if (pending == null) pending = run } else run()
     }
 
     fun position(): Long = controller?.currentPosition ?: 0L
