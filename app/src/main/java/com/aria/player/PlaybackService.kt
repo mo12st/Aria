@@ -34,6 +34,7 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
         session = MediaSession.Builder(this, player).build()
+        setMediaNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notify) })
         player.addListener(object : M3Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) { setupFx(audioSessionId) }
         })
