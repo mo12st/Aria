@@ -33,6 +33,7 @@ fun editorialTypography(f: FontFamily) = Typography(
 )
 
 /** Inter (OFL), bundled as a variable font. Arabic glyphs fall back to the system Arabic font. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 val InterFamily = FontFamily(
     listOf(400, 500, 600, 700, 800).map { w ->
         Font(R.font.inter, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
