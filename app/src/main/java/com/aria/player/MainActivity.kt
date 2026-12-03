@@ -128,7 +128,7 @@ fun Root(s: Settings) {
                 } else if (d != null) {
                     if (d.playlistId != null) PlaylistScreen(s, d.playlistId) { detail = null } else DetailScreen(s, d) { detail = null }
                 } else when (tab) {
-                    0 -> HomeTab(s) { detail = it }
+                    0 -> HomeTab(s, { tab = 3 }) { detail = it }
                     1 -> SearchTab(s)
                     2 -> LibraryTab(s) { detail = it }
                     else -> SettingsScreen(s) { tab = 0 }

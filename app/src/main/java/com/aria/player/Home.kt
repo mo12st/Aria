@@ -60,7 +60,7 @@ fun greeting(): String {
 }
 
 @Composable
-fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
+fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val all = Library.songs
@@ -111,7 +111,11 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
         item {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent)))) {
                 Column {
-                    Text(greeting(), Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                    Row(Modifier.statusBarsPadding().padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(s, 44.dp, onProfile)
+                        Spacer(Modifier.width(12.dp))
+                        Text(greeting() + if (s.profileName.isNotBlank()) ", " + s.profileName.trim() else "", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(tr("All", "الكل", "الكل") to 0, tr("Playlists", "القوائم", "القوائم") to 2, tr("Songs", "الأغاني", "الأغاني") to 1).forEach { (n, v) ->
                             Pill(n, chip == v) { chip = v }

@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -39,7 +40,7 @@ private fun SwitchRow(title: String, sub: String? = null, checked: Boolean, onCh
         headlineContent = { Text(title) },
         supportingContent = sub?.let { { Text(it) } },
         trailingContent = { GlowToggle(checked, onChange) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         modifier = Modifier.clickable { onChange(!checked) },
     )
 }
@@ -87,11 +88,13 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
             scope.launch { Prefs.setLyricsFolder(uri.toString()) }
         }
     }
+    var q by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
         Text(tr("Settings", "الإعدادات", "الإعدادات"), Modifier.statusBarsPadding().padding(start = 20.dp, top = 20.dp, bottom = 8.dp), fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
-                Section(tr("Appearance", "المظهر"))
+            item { ProfileCard(s) }
+            item { SearchField(q) { q = it } }
+item { SectionCard(q, tr("Appearance", "المظهر"), AI.Moon, "look theme dark light amoled accent color icon language grid artwork round screen") {
                 Text(tr("Look", "الشكل", "الشكل"), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(LOOK_IDS.size) { i -> LookCard(s, LOOK_IDS[i]) { scope.launch { Prefs.setLook(LOOK_IDS[i]) } } }
@@ -143,7 +146,8 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
                 SliderRow(tr("Album grid columns", "أعمدة الألبومات"), s.gridColumns.toFloat(), 2f..4f, 1, { it.toInt().toString() }) { scope.launch { Prefs.setGrid(it.toInt()) } }
                 SwitchRow(tr("Keep screen on in player", "إبقاء الشاشة مضاءة في المشغل"), null, s.keepScreenOn) { scope.launch { Prefs.setKeepScreenOn(it) } }
 
-                Section(tr("Lyrics", "الكلمات"))
+} }
+item { SectionCard(q, tr("Lyrics", "الكلمات"), AI.Lyrics, "lyrics translate translation engine online offline folder size") {
                 SwitchRow(tr("Show lyrics in player", "عرض الكلمات في المشغل"), null, s.showLyrics) { scope.launch { Prefs.setShowLyrics(it) } }
                 SwitchRow(tr("Highlight current line", "تمييز السطر الحالي"), tr("Follows the song when the lyrics have timestamps", "يتبع الأغنية عند وجود توقيت"), s.lyricsSync) { scope.launch { Prefs.setLyricsSync(it) } }
                 SwitchRow(tr("Find lyrics online automatically", "البحث عن الكلمات تلقائيا"), tr("Uses LRCLIB when none are found locally. Results are saved for offline use.", "يستخدم LRCLIB عند عدم وجودها محليا. تُحفظ النتائج للاستخدام دون إنترنت."), s.lyricsAuto) { scope.launch { Prefs.setLyricsAuto(it) } }
@@ -156,23 +160,26 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
                 ListItem(
                     headlineContent = { Text(tr("Lyrics folder", "مجلد الكلمات")) },
                     supportingContent = { Text(if (s.lyricsFolder.isBlank()) tr("Not set. Pick a folder with .lrc files.", "غير محدد. اختر مجلدا فيه ملفات lrc.") else s.lyricsFolder.toUri().lastPathSegment ?: "") },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                     modifier = Modifier.clickable { folderPicker.launch(null) },
                 )
                 if (s.lyricsFolder.isNotBlank()) TextButton({ scope.launch { Prefs.setLyricsFolder("") } }, Modifier.padding(start = 12.dp)) { Text(tr("Clear folder", "إزالة المجلد")) }
 
-                Section(tr("Playback", "التشغيل"))
+} }
+item { SectionCard(q, tr("Playback", "التشغيل"), AI.Play, "playback speed silence headphones") {
                 SliderRow(tr("Playback speed", "سرعة التشغيل"), s.speed, 0.5f..2f, 14, { "%.2fx".format(it) }) { scope.launch { Prefs.setSpeed(it) } }
                 SwitchRow(tr("Skip silence", "تخطي الصمت"), null, s.skipSilence) { scope.launch { Prefs.setSkipSilence(it) } }
                 SwitchRow(tr("Pause when headphones unplug", "إيقاف مؤقت عند فصل السماعة"), null, s.pauseOnUnplug) { scope.launch { Prefs.setPauseOnUnplug(it) } }
 
-                Section(tr("Sound", "الصوت"))
+} }
+item { SectionCard(q, tr("Sound", "الصوت"), AI.Eq, "sound bass virtualizer equalizer") {
                 SliderRow(tr("Bass boost", "تعزيز الباس"), s.bass.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setBass(it.toInt()) } }
                 SliderRow(tr("Virtualizer (surround)", "المحيط الافتراضي"), s.virtualizer.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setVirtualizer(it.toInt()) } }
                 Text(tr("Bass and virtualizer depend on your device. A full equalizer opens from the player.", "الباس والمحيط يعتمدان على جهازك. المعادل الكامل يُفتح من المشغل."),
                     Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-                Section(tr("Library", "المكتبة"))
+} }
+item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidden excluded folders duration") {
                 SwitchRow(tr("Show hidden items", "إظهار العناصر المخفية", "اظهر العناصر المخفية"), tr("Shows everything, including call recordings, voice notes and ringtones.", "يعرض كل شيء بما فيه تسجيلات المكالمات والملاحظات الصوتية والنغمات.", "بيعرض كل حاجة حتى تسجيلات المكالمات والملاحظات الصوتية والنغمات."), s.showHidden) { scope.launch { Prefs.setShowHidden(it) } }
                 var newEx by remember { mutableStateOf("") }
                 Text(tr("Excluded folders", "المجلدات المستبعدة", "المجلدات المستبعدة"), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
@@ -187,15 +194,17 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
                 TextButton({ scope.launch { Prefs.setExcluded(DEFAULT_EXCLUDED) } }, Modifier.padding(horizontal = 12.dp)) { Text(tr("Reset to defaults", "استعادة الافتراضي", "رجّع الافتراضي")) }
                 SliderRow(tr("Ignore tracks shorter than", "تجاهل المقاطع الأقصر من"), s.minLenSec.toFloat(), 0f..120f, 11, { "${it.toInt()} s" }) { scope.launch { Prefs.setMinLen(it.toInt()) } }
 
-                Section(tr("Updates", "التحديثات", "التحديثات"))
+} }
+item { SectionCard(q, tr("Updates", "التحديثات", "التحديثات"), AI.Down, "updates version download install") {
                 UpdateRow()
-                Section(tr("About", "حول"))
+} }
+item { SectionCard(q, tr("About", "حول"), AI.Note, "about version lrclib") {
                 ListItem(
                     headlineContent = { Text(tr("Bocchi", "بوتشي", "بوتشي") + " 0.2.6") },
                     supportingContent = { Text(tr("Local music player. Online lyrics from LRCLIB (lrclib.net), a community lyrics database.", "مشغل موسيقى محلي. الكلمات من LRCLIB (lrclib.net)، قاعدة بيانات مجتمعية.")) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 )
-            }
+            } }
         }
     }
 }
@@ -259,5 +268,48 @@ private fun UpdateRow() {
         if (st !is UpdateState.Checking && st !is UpdateState.Downloading)
             FilledTonalButton({ scope.launch { Updater.check(ctx) } }, Modifier.padding(top = 8.dp)) { Text(tr("Check for updates", "التحقق من التحديثات", "شوف في تحديث"), maxLines = 1, softWrap = false) }
         Text(tr("Updates come from the GitHub releases of mo12st/Aria. Android asks you to confirm the install.", "التحديثات من إصدارات GitHub للمستودع mo12st/Aria. سيطلب منك أندرويد تأكيد التثبيت.", "التحديثات من إصدارات GitHub بتاعة mo12st/Aria. أندرويد هيطلب منك تأكد التثبيت."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+@Composable
+private fun SearchField(q: String, onChange: (String) -> Unit) {
+    OutlinedTextField(q, onChange, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        placeholder = { Text(tr("Search settings", "ابحث في الإعدادات", "دوّر في الإعدادات")) },
+        leadingIcon = { AIcon(AI.Search, size = 20.dp) },
+        trailingIcon = { if (q.isNotEmpty()) IconPill(AI.Close, { onChange("") }, box = 36.dp, size = 18.dp) })
+}
+
+@Composable
+private fun ProfileCard(s: Settings) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val f = java.io.File(ctx.filesDir, "profile_${System.currentTimeMillis()}.jpg")
+                val src = android.graphics.BitmapFactory.decodeStream(ctx.contentResolver.openInputStream(uri)) ?: return@launch
+                val side = minOf(src.width, src.height)
+                val sq = android.graphics.Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
+                val out = android.graphics.Bitmap.createScaledBitmap(sq, minOf(side, 512), minOf(side, 512), true)
+                f.outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+                Prefs.setProfilePhoto(f.absolutePath)
+            } catch (_: Exception) {}
+        }
+    }
+    var name by remember(s.profileName) { mutableStateOf(s.profileName) }
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))))
+        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(s, 68.dp) { picker.launch("image/*") }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            OutlinedTextField(name, { name = it; scope.launch { Prefs.setProfileName(it.take(24)) } }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(tr("Your name", "اسمك", "اسمك")) }, shape = RoundedCornerShape(16.dp))
+            Row {
+                TextButton({ picker.launch("image/*") }) { Text(tr("Change photo", "تغيير الصورة", "غيّر الصورة"), maxLines = 1, softWrap = false) }
+                if (s.profilePhoto.isNotBlank()) TextButton({ scope.launch { Prefs.setProfilePhoto("") } }) { Text(tr("Remove", "إزالة", "شيل"), maxLines = 1, softWrap = false) }
+            }
+        }
     }
 }

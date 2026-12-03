@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -130,7 +131,7 @@ fun FloatingNav(tab: Int, onSelect: (Int) -> Unit) {
     val look = LocalLook.current
     val items = listOf(
         Triple(tr("Home", "الرئيسية", "الرئيسية"), AI.Home, 0), Triple(tr("Search", "بحث", "بحث"), AI.Search, 1),
-        Triple(tr("Library", "المكتبة", "مكتبتي"), AI.Library, 2), Triple(tr("Settings", "الإعدادات", "الإعدادات"), AI.Settings, 3),
+        Triple(tr("Library", "المكتبة", "مكتبتي"), AI.Library, 2),
     )
     Row(
         Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
@@ -179,5 +180,46 @@ fun SeekBar(value: Float, max: Float, color: Color, onDrag: (Float) -> Unit, onD
         drawRoundRect(color.copy(alpha = 0.22f), Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
         drawRoundRect(color, Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width * frac, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
         drawCircle(color, th.dp.toPx(), Offset(size.width * frac, cy))
+    }
+}
+
+private val AvatarColors = listOf(Color(0xFF7C5CFF), Color(0xFFFF6B8B), Color(0xFF29B6F6), Color(0xFF43A047), Color(0xFFFF8A3D))
+
+/** Profile avatar: the picked photo, or the first letter of the name on a gradient. */
+@Composable
+fun Avatar(s: Settings, size: Dp, onClick: (() -> Unit)? = null) {
+    val bmp = remember(s.profilePhoto) {
+        if (s.profilePhoto.isBlank()) null else try {
+            val o = android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }
+            android.graphics.BitmapFactory.decodeFile(s.profilePhoto, o)?.asImageBitmap()
+        } catch (_: Exception) { null }
+    }
+    val letter = s.profileName.trim().firstOrNull()?.uppercase() ?: "B"
+    val base = AvatarColors[(letter.first().code) % AvatarColors.size]
+    Box(
+        Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(base, base.copy(alpha = 0.6f))))
+            .let { if (onClick != null) it.pressable(onClick) else it },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else Text(letter, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
+    }
+}
+
+/** Rounded settings group with a header row (icon + title). Hidden when the search text does not match. */
+@Composable
+fun SectionCard(q: String, title: String, icon: AI, keys: String, content: @Composable ColumnScope.() -> Unit) {
+    if (q.isNotBlank() && !(title + " " + keys).contains(q.trim(), ignoreCase = true)) return
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), RoundedCornerShape(24.dp)).padding(bottom = 10.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                AIcon(icon, tint = MaterialTheme.colorScheme.primary, size = 20.dp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+        content()
     }
 }
