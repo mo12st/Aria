@@ -26,6 +26,11 @@ object Diag {
                 val framesPerBuffer = am.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)?.toIntOrNull() ?: 0
                 val bufMs = framesPerBuffer * 1000f / rate
                 Log.i(TAG, "device=${android.os.Build.MODEL} sdk=${android.os.Build.VERSION.SDK_INT}")
+                // 360 audio: what does the platform Spatializer actually support here?
+                if (android.os.Build.VERSION.SDK_INT >= 32) {
+                    val sp = am.spatializer
+                    Log.i(TAG, "spatializer available=${sp.isAvailable} enabled=${sp.isEnabled} headTracker=${sp.isHeadTrackerAvailable} immersiveLevel=${sp.immersiveAudioLevel}")
+                } else Log.i(TAG, "spatializer requires API 32+ (device is ${android.os.Build.VERSION.SDK_INT})")
                 Log.i(TAG, "outputSampleRate=$rate framesPerBuffer=$framesPerBuffer bufferMs=%.2f".format(bufMs))
 
                 // Low-latency output path (AAudio MMAP equivalent via FLAG_LOW_LATENCY)

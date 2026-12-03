@@ -145,6 +145,8 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                // Ambient artwork glow behind both the artwork and the lyrics pane (dimmer under lyrics).
+                Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { alpha = if (showPane) 0.2f else 0.45f; scaleX = 1.08f; scaleY = 1.08f }.blur(64.dp), 256, s.roundArt)
                 if (showPane) {
                     LyricsPane(
                         s, lyricsState.first, lyricsState.second, posState, transState, { transRetry++ },
@@ -154,12 +156,8 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                         onPaste = { dialog = "paste" },
                     )
                 } else {
-                    Box(contentAlignment = Alignment.Center) {
-                        // Ambient glow: a blurred, enlarged echo of the artwork behind it (artwork-led atmosphere).
-                        Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { alpha = 0.45f; scaleX = 1.08f; scaleY = 1.08f }.blur(64.dp), 256, s.roundArt)
-                        Crossfade(song?.id, animationSpec = tween(500), label = "artFade") {
-                            Artwork(song, Modifier.fillMaxWidth().padding(vertical = 8.dp).aspectRatio(1f).shadow(36.dp, RoundedCornerShape(24.dp), ambientColor = tint, spotColor = tint), 900, s.roundArt)
-                        }
+                    Crossfade(song?.id, animationSpec = tween(500), label = "artFade") {
+                        Artwork(song, Modifier.fillMaxWidth().padding(vertical = 8.dp).aspectRatio(1f).shadow(36.dp, RoundedCornerShape(24.dp), ambientColor = tint, spotColor = tint), 900, s.roundArt)
                     }
                 }
             }
