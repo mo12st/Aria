@@ -37,4 +37,6 @@ jobs:
         if: always()
         with:
           name: aria-screenshots
-          path: shots/*.png
+          path: |
+            shots/*.png
+            shots/*.txt

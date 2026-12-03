@@ -11,7 +11,10 @@ for f in music/*.mp3; do
   adb push "$f" /sdcard/Music/
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Music/$(basename $f)" >/dev/null
 done
-sleep 3
+adb shell content call --uri content://media/ --method scan_volume --arg external_primary || true
+sleep 10
+adb shell content query --uri content://media/external/audio/media --projection _display_name:is_music:duration > shots/mediastore.txt 2>&1 || true
+cat shots/mediastore.txt
 shot() { # name, extras...
   name=$1; shift
   adb shell am force-stop com.aria.player
@@ -28,4 +31,5 @@ shot 05_liked --ez aria_open_dummy true --es aria_open liked
 shot 06_playlist --es aria_open playlist
 shot 07_settings --ei aria_tab 3
 shot 08_search --ei aria_tab 1
+adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
 ls -la shots

@@ -14,6 +14,28 @@ import java.nio.charset.Charset
 object LrcParser {
     private val TS = Regex("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]")
 
+    private val WT = Regex("<(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?>")
+
+    private fun toMs(m: MatchResult): Long {
+        val mm = m.groupValues[1].toLong(); val ss = m.groupValues[2].toLong()
+        val fracStr = m.groupValues[3]
+        val frac = if (fracStr.isEmpty()) 0L else (fracStr.padEnd(3, '0').take(3)).toLong()
+        return mm * 60_000 + ss * 1000 + frac
+    }
+
+    /** Enhanced LRC: "<00:12.30>word <00:12.80>next" gives per-word times. */
+    private fun splitWords(body: String): Pair<String, List<Pair<Long, String>>?> {
+        val ms = WT.findAll(body).toList()
+        if (ms.isEmpty()) return body to null
+        val out = ArrayList<Pair<Long, String>>()
+        for (k in ms.indices) {
+            val end = if (k + 1 < ms.size) ms[k + 1].range.first else body.length
+            val w = body.substring(ms[k].range.last + 1, end).trim()
+            if (w.isNotEmpty()) out.add(toMs(ms[k]) to w)
+        }
+        return WT.replace(body, "").replace(Regex("\\s+"), " ").trim() to out.ifEmpty { null }
+    }
+
     fun parse(raw: String, source: String): Lyrics? {
         val text = raw.replace("\r\n", "\n").replace('\r', '\n').trim('\uFEFF', '\n')
         if (text.isBlank()) return null
@@ -21,12 +43,10 @@ object LrcParser {
         for (line in text.split('\n')) {
             val stamps = TS.findAll(line).toList()
             if (stamps.isEmpty()) continue
-            val body = line.substring(stamps.last().range.last + 1).trim()
+            val rawBody = line.substring(stamps.last().range.last + 1).trim()
+            val (body, words) = splitWords(rawBody)
             for (m in stamps) {
-                val mm = m.groupValues[1].toLong(); val ss = m.groupValues[2].toLong()
-                val fracStr = m.groupValues[3]
-                val frac = if (fracStr.isEmpty()) 0L else (fracStr.padEnd(3, '0').take(3)).toLong()
-                timed.add(LyricLine(mm * 60_000 + ss * 1000 + frac, body))
+                timed.add(LyricLine(toMs(m), body, if (stamps.size == 1) words else null))
             }
         }
         if (timed.size >= 2) return Lyrics(timed.sortedBy { it.timeMs }, true, source)

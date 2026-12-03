@@ -15,6 +15,6 @@ data class Song(
     val uri: Uri get() = Uri.withAppendedPath(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id.toString())
 }
 
-data class LyricLine(val timeMs: Long, val text: String)
+data class LyricLine(val timeMs: Long, val text: String, val words: List<Pair<Long, String>>? = null)
 
 data class Lyrics(val lines: List<LyricLine>, val synced: Boolean, val source: String)

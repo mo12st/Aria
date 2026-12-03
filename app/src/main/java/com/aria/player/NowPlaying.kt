@@ -22,6 +22,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.shadow
@@ -45,7 +55,8 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val song = Player.current
-    var pos by remember { mutableLongStateOf(0L) }
+    val posState = remember { mutableLongStateOf(0L) }
+    var pos by posState
     var drag by remember { mutableStateOf<Float?>(null) }
     var showPane by remember { mutableStateOf(Demo.lyrics ?: s.showLyrics) }
     var reload by remember { mutableIntStateOf(0) }
@@ -62,7 +73,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
         view.keepScreenOn = s.keepScreenOn
         onDispose { view.keepScreenOn = false }
     }
-    LaunchedEffect(song?.id) { while (true) { pos = Player.position(); delay(150) } }
+    LaunchedEffect(song?.id) { while (true) { pos = Player.position(); delay(60) } }
 
     val lyricsState by produceState(false to (null as Lyrics?), song?.id, reload, s.lyricsAuto, s.lyricsFolder) {
         value = false to null
@@ -111,7 +122,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (showPane) {
                     LyricsPane(
-                        s, lyricsState.first, lyricsState.second, pos,
+                        s, lyricsState.first, lyricsState.second, posState,
                         onSeek = { Player.seekTo(it) },
                         onSearch = { dialog = "search" },
                         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -214,7 +225,7 @@ fun tr0(ctx: android.content.Context, en: String, ar: String) =
 
 @Composable
 fun LyricsPane(
-    s: Settings, done: Boolean, lyrics: Lyrics?, pos: Long,
+    s: Settings, done: Boolean, lyrics: Lyrics?, posState: MutableLongState,
     onSeek: (Long) -> Unit, onSearch: () -> Unit, onImport: () -> Unit, onPaste: () -> Unit,
 ) {
     if (!done) { CircularProgressIndicator(color = Color.White); return }
@@ -229,35 +240,83 @@ fun LyricsPane(
         return
     }
     val state = rememberLazyListState()
-    val active = if (lyrics.synced && s.lyricsSync) {
-        var lo = 0; var hi = lyrics.lines.lastIndex; var ans = -1
-        while (lo <= hi) { val mid = (lo + hi) / 2; if (lyrics.lines[mid].timeMs <= pos) { ans = mid; lo = mid + 1 } else hi = mid - 1 }
-        ans
-    } else -1
+    val synced = lyrics.synced && s.lyricsSync
+    val active by remember(lyrics, synced) {
+        derivedStateOf {
+            if (!synced) -1 else {
+                val pos = posState.longValue
+                var lo = 0; var hi = lyrics.lines.lastIndex; var ans = -1
+                while (lo <= hi) { val mid = (lo + hi) / 2; if (lyrics.lines[mid].timeMs <= pos) { ans = mid; lo = mid + 1 } else hi = mid - 1 }
+                ans
+            }
+        }
+    }
     LaunchedEffect(active) {
         if (active >= 0) state.animateScrollToItem(active, -(state.layoutInfo.viewportSize.height / 4))
     }
     val size = s.lyricsSize + 10
-    LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 24.dp, bottom = 220.dp)) {
-        itemsIndexed(lyrics.lines) { i, line ->
-            val isActive = i == active
-            val a by animateFloatAsState(if (active < 0 || isActive) 1f else 0.38f, tween(350), label = "la")
-            Text(
-                line.text.ifBlank { "..." },
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .clickable(enabled = lyrics.synced && line.timeMs >= 0) { onSeek(line.timeMs) }
-                    .padding(vertical = 8.dp, horizontal = 2.dp),
-                color = Color.White.copy(alpha = if (active < 0) 0.9f else a),
-                fontSize = size.sp, lineHeight = (size * 1.25f).sp,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Start,
-            )
-        }
-        item {
-            Text(tr("Lyrics: ${lyrics.source}", "الكلمات: ${lyrics.source}", "الكلمات: ${lyrics.source}"), Modifier.padding(top = 24.dp),
-                fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 40.dp, bottom = 240.dp)) {
+            itemsIndexed(lyrics.lines) { i, line ->
+                val dist = if (active < 0) 0 else Math.abs(i - active)
+                LyricLineItem(
+                    line, lyrics.lines.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000), dist, synced && active >= 0, size, posState,
+                ) { if (lyrics.synced && line.timeMs >= 0) onSeek(line.timeMs) }
+            }
+            item {
+                Text(tr("Lyrics: ${lyrics.source}", "الكلمات: ${lyrics.source}", "الكلمات: ${lyrics.source}"), Modifier.padding(top = 24.dp),
+                    fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
+            }
         }
     }
+}
+
+private fun karaoke(line: LyricLine, nextTime: Long, pos: Long): AnnotatedString {
+    val end = nextTime.coerceIn(line.timeMs + 800, line.timeMs + 9000)
+    val words: List<Triple<Long, Long, String>> = line.words?.let { ws ->
+        ws.mapIndexed { k, w -> Triple(w.first, ws.getOrNull(k + 1)?.first ?: end, w.second) }
+    } ?: run {
+        val parts = line.text.split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (parts.isEmpty()) return AnnotatedString("\u266A")
+        val total = parts.sumOf { it.length + 1 }.toFloat()
+        var acc = 0f
+        parts.map { w ->
+            val st = line.timeMs + ((end - line.timeMs) * acc / total).toLong()
+            acc += (w.length + 1)
+            Triple(st, line.timeMs + ((end - line.timeMs) * acc / total).toLong(), w)
+        }
+    }
+    return buildAnnotatedString {
+        words.forEachIndexed { i, (st, en, w) ->
+            val p = ((pos - st).toFloat() / (en - st).coerceAtLeast(1)).coerceIn(0f, 1f)
+            withStyle(SpanStyle(color = Color.White.copy(alpha = 0.42f + 0.58f * p))) { append(w) }
+            if (i < words.lastIndex) append(" ")
+        }
+    }
+}
+
+@Composable
+private fun LyricLineItem(
+    line: LyricLine, nextTime: Long, dist: Int, synced: Boolean, size: Int, pos: MutableLongState, onClick: () -> Unit,
+) {
+    val isActive = synced && dist == 0
+    val alpha by animateFloatAsState(if (!synced) 0.92f else when (dist) { 0 -> 1f; 1 -> 0.55f; 2 -> 0.4f; else -> 0.28f }, tween(450), label = "a")
+    val scale by animateFloatAsState(if (!synced || isActive) 1f else 0.92f, tween(450), label = "s")
+    val blur by animateDpAsState(if (!synced || dist <= 1) 0.dp else (minOf(dist, 5) * 1.1f).dp, tween(450), label = "b")
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val text = if (isActive) karaoke(line, nextTime, pos.longValue) else AnnotatedString(line.text.ifBlank { "\u266A" })
+    Text(
+        text,
+        Modifier.fillMaxWidth()
+            .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f) }
+            .then(if (blur > 0.dp) Modifier.blur(blur) else Modifier)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 9.dp, horizontal = 2.dp),
+        color = Color.White.copy(alpha = alpha),
+        fontSize = size.sp, lineHeight = (size * 1.25f).sp,
+        fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Start,
+    )
 }
 
 @Composable
