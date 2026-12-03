@@ -37,7 +37,7 @@ import java.util.Calendar
 
 fun fmt(ms: Long): String {
     val t = (ms / 1000).coerceAtLeast(0)
-    return "%d:%02d".format(t / 60, t % 60)
+    return java.lang.String.format(java.util.Locale.US, "%d:%02d", t / 60, t % 60)
 }
 
 @Composable

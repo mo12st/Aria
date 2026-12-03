@@ -387,7 +387,7 @@ private fun LyricLineItem(
             text, Modifier.fillMaxWidth(),
             color = Color.White.copy(alpha = alpha),
             fontSize = size.sp, lineHeight = (size * 1.25f).sp,
-            fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Start,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
         )
         if (sub != null) Text(
             sub, Modifier.fillMaxWidth().padding(top = 3.dp),
