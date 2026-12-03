@@ -37,7 +37,7 @@ object MlKitProvider : TranslationProvider {
     private suspend fun detect(lines: List<String>): String {
         val text = lines.filter { it.isNotBlank() }.joinToString("\n").take(900)
         if (text.isBlank()) throw TransException(3, "No text")
-        val list = LanguageIdentification.getClient().identifyPossibleLanguages(text, 0.25f).await()
+        val list = LanguageIdentification.getClient(com.google.mlkit.nl.languageid.LanguageIdentificationOptions.Builder().setConfidenceThreshold(0.25f).build()).identifyPossibleLanguages(text).await()
         val best = list.firstOrNull { it.languageTag != "und" } ?: throw TransException(3, "Could not detect the language")
         return best.languageTag
     }

@@ -92,6 +92,17 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 tr("Recently added", "المضاف حديثا", "اللي اتضاف جديد"), tr("A to Z", "من أ إلى ي", "من أ لـ ي"), tr("Z to A", "من ي إلى أ", "من ي لـ أ"),
                 tr("Most played", "الأكثر استماعا", "أكتر حاجة بتسمعها"), tr("Artist", "الفنان", "الفنان"), tr("Duration", "المدة", "المدة"), tr("Album", "الألبوم", "الألبوم"),
             )
+        val sortedAll = remember(all, s.homeSort, ver) {
+            when (s.homeSort) {
+                1 -> all.sortedBy { it.title.lowercase() }
+                2 -> all.sortedByDescending { it.title.lowercase() }
+                3 -> all.sortedByDescending { History.counts[it.id] ?: 0 }
+                4 -> all.sortedWith(compareBy({ it.artist.lowercase() }, { it.title.lowercase() }))
+                5 -> all.sortedByDescending { it.durationMs }
+                6 -> all.sortedWith(compareBy({ it.album.lowercase() }, { it.title.lowercase() }))
+                else -> all.sortedByDescending { it.dateAdded }
+            }
+        }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent)))) {
@@ -167,17 +178,6 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
             item { Box(Modifier.heightIn(max = 600.dp)) { PlaylistsPane(s) { onOpen(Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it)) } } }
         }
         if (chip != 2) {
-            val sortedAll = remember(all, s.homeSort, ver) {
-                when (s.homeSort) {
-                    1 -> all.sortedBy { it.title.lowercase() }
-                    2 -> all.sortedByDescending { it.title.lowercase() }
-                    3 -> all.sortedByDescending { History.counts[it.id] ?: 0 }
-                    4 -> all.sortedWith(compareBy({ it.artist.lowercase() }, { it.title.lowercase() }))
-                    5 -> all.sortedByDescending { it.durationMs }
-                    6 -> all.sortedWith(compareBy({ it.album.lowercase() }, { it.title.lowercase() }))
-                    else -> all.sortedByDescending { it.dateAdded }
-                }
-            }
             item {
                 var menu by remember { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 22.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
