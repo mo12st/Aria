@@ -177,19 +177,19 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 val modes = listOf(tr("Outside your head", "خارج رأسك", "بره دماغك"), tr("All around", "حولك", "حواليك"), tr("Behind you", "خلفك", "ورا ضهرك"), tr("Ear to ear", "من أذن لأذن", "من ودن لودن"), tr("Full surround", "محيطي كامل", "سراوند كامل"))
                 val on = s.fxPreset == Presets.EIGHT_D
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.10f))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.06f))
                         .clickable { scope.launch {
                             val m = s.eightDMode.coerceIn(0, 4)
                             if (!on) Prefs.setFxPreset(Presets.EIGHT_D) else if (m < 4) Prefs.setEightDMode(m + 1) else { Prefs.setFxPreset(Presets.OFF); Prefs.setEightDMode(0) }
                         } }.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AIcon(AI.Eq, tint = if (on) MaterialTheme.colorScheme.onPrimary else white, size = 22.dp)
+                    AIcon(AI.Eq, tint = if (on) MaterialTheme.colorScheme.primary else white, size = 22.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text("8D", color = if (on) MaterialTheme.colorScheme.onPrimary else white, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Text("8D", color = if (on) MaterialTheme.colorScheme.primary else white, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                     Spacer(Modifier.width(10.dp))
-                    Text(if (on) modes[s.eightDMode.coerceIn(0, 4)] else tr("Off, tap to turn on", "متوقف، اضغط للتشغيل", "مقفول، دوس للتشغيل"), color = if (on) MaterialTheme.colorScheme.onPrimary else dim, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (on) "${s.eightDMode.coerceIn(0, 4) + 1}/5" else "", color = if (on) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else dim, fontSize = 13.sp)
+                    Text(if (on) modes[s.eightDMode.coerceIn(0, 4)] else tr("Off, tap to turn on", "متوقف، اضغط للتشغيل", "مقفول، دوس للتشغيل"), color = if (on) Color.White else dim, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (on) "${s.eightDMode.coerceIn(0, 4) + 1}/5" else "", color = if (on) MaterialTheme.colorScheme.primary else dim, fontSize = 13.sp)
                 }
             }
             Spacer(Modifier.height(4.dp))
