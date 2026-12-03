@@ -32,7 +32,12 @@ fun AriaTheme(s: Settings, content: @Composable () -> Unit) {
             onBackground = Color(0xFFF4F2FA), onSurface = Color(0xFFF4F2FA), onSurfaceVariant = Color(0xFFA9A7B5),
         )
     } else {
-        lightColorScheme(primary = a, secondary = a, tertiary = a)
+        val la = if (s.accent == 0) Color(0xFFFA2D48) else a
+        lightColorScheme(
+            primary = la, onPrimary = Color.White, secondary = la, tertiary = la,
+            background = Color.White, surface = Color(0xFFF7F7FA), surfaceVariant = Color(0xFFF0F0F5),
+            onBackground = Color(0xFF111114), onSurface = Color(0xFF111114), onSurfaceVariant = Color(0xFF6C6C75),
+        )
     }
     if (dark && s.amoled) {
         scheme = scheme.copy(background = Color.Black, surface = Color.Black, surfaceVariant = Color(0xFF151515))

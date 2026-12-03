@@ -32,4 +32,7 @@ shot 06_playlist --es aria_open playlist
 shot 07_settings --ei aria_tab 3
 shot 08_search --ei aria_tab 1
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
+shot 09_home_light --ei aria_tab 0 --ei aria_theme 1
+shot 10_library_light --ei aria_tab 2 --ei aria_theme 1
+shot 11_playlist_light --es aria_open playlist --ei aria_theme 1
 ls -la shots

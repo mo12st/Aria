@@ -82,13 +82,20 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
         }
         return
     }
-    val quick = (if (recent.isNotEmpty()) recent else newest).take(6)
+    val quick = (if (recent.isNotEmpty()) recent else newest).take(8)
+    var chip by remember { mutableIntStateOf(0) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent)))) {
                 Column {
-                    Text(greeting(), Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(greeting(), Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(tr("All", "الكل", "الكل"), tr("Music", "الموسيقى", "الأغاني"), tr("Playlists", "القوائم", "القوائم")).forEachIndexed { i, n ->
+                            FilterChip(chip == i, { chip = i }, label = { Text(n) }, shape = RoundedCornerShape(50))
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
                     // quick access tiles, two per row
                     quick.chunked(2).forEach { row ->
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -110,7 +117,7 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
-        if (mixes.isNotEmpty()) {
+        if (mixes.isNotEmpty() && chip != 1) {
             item { SectionTitle(tr("Made for you", "مختارة لك", "متظبطة ليك")) }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -118,18 +125,18 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
-        if (recent.isNotEmpty()) {
+        if (recent.isNotEmpty() && chip != 2) {
             item { SectionTitle(tr("Jump back in", "كمّل من حيث توقفت", "كمّل من اللي وقفت عنده")) }
             item { SongRow(recent, s, null) }
         }
-        item { SectionTitle(tr("Your most played", "الأكثر استماعا", "أكتر حاجة بتسمعها")) }
-        item {
+        if (chip != 2) item { SectionTitle(tr("Your most played", "الأكثر استماعا", "أكتر حاجة بتسمعها")) }
+        if (chip != 2) item {
             if (most.isEmpty()) Text(
                 tr("Play a few songs and your favorites will show up here.", "شغّل بعض الأغاني وستظهر مفضلاتك هنا.", "شغّل كام أغنية وهتلاقي المفضلة بتاعتك هنا."),
                 Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant
             ) else SongRow(most, s, true)
         }
-        if (artists.isNotEmpty()) {
+        if (artists.isNotEmpty() && chip == 0) {
             item { SectionTitle(tr("Your top artists", "فنانوك المفضلون", "فنانينك المفضلين")) }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -146,8 +153,12 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
-        item { SectionTitle(tr("Recently added", "أضيف حديثا", "اتضاف جديد")) }
-        item { SongRow(newest, s, null) }
+        if (chip != 2) item { SectionTitle(tr("Recently added", "أضيف حديثا", "اتضاف جديد")) }
+        if (chip != 2) item { SongRow(newest, s, null) }
+        if (chip == 2) {
+            item { SectionTitle(tr("Your playlists", "قوائمك", "قوائمك")) }
+            item { Box(Modifier.heightIn(max = 600.dp)) { PlaylistsPane(s) { onOpen(Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it)) } } }
+        }
     }
 }
 
@@ -291,7 +302,7 @@ fun LibraryTab(s: Settings, onOpen: (Shelf) -> Unit) {
     val sortNames = listOf(tr("Title", "العنوان", "العنوان"), tr("Artist", "الفنان", "الفنان"), tr("Album", "الألبوم", "الألبوم"), tr("Recently added", "المضاف حديثا", "اللي اتضاف جديد"), tr("Longest", "الأطول", "الأطول"))
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("Your Library", "مكتبتك", "مكتبتك"), Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Text(tr("Your Library", "مكتبتك", "مكتبتك"), Modifier.weight(1f), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
             Box {
                 IconButton({ sortMenu = true }) { Icon(Icons.Rounded.SwapVert, null) }
                 DropdownMenu(sortMenu, { sortMenu = false }) {
