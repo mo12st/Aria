@@ -89,7 +89,7 @@ object MyMemoryProvider : TranslationProvider {
         val url = java.net.URL("https://api.mymemory.translated.net/get?q=" + java.net.URLEncoder.encode(q, "UTF-8") + "&langpair=" + java.net.URLEncoder.encode(pair, "UTF-8"))
         val c = url.openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 12000; c.readTimeout = 20000
-        c.setRequestProperty("User-Agent", "Bocchi/0.2.9 (local music player)")
+        c.setRequestProperty("User-Agent", "Bocchi/0.3.0 (local music player)")
         try {
             val body = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().readText()
             return JSONObject(body)
