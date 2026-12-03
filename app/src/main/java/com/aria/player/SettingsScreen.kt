@@ -36,7 +36,7 @@ private fun Section(title: String) {
     Text(title, Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
 }
 
-private fun fmtFreq(mHz: Int) = if (mHz >= 1_000_000) "${'$'}{mHz / 1_000_000} kHz" else "${'$'}{mHz / 1000} Hz"
+private fun fmtFreq(mHz: Int) = if (mHz >= 1_000_000) "${mHz / 1_000_000} kHz" else "${mHz / 1000} Hz"
 
 @Composable
 private fun RowIconBox(k: AI) {
