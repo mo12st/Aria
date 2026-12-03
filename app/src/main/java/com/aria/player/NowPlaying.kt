@@ -188,7 +188,6 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     } catch (_: Exception) {
                         Toast.makeText(ctx, tr0(ctx, "No system equalizer found", "لا يوجد معادل صوت في النظام"), Toast.LENGTH_SHORT).show()
                     }
-                }, tint = dim)
             }
         }
         }
