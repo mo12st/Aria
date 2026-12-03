@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.map
 private val Context.ds: DataStore<Preferences> by preferencesDataStore("aria")
 
 data class Settings(
-    val themeMode: Int = 0,
+    val themeMode: Int = 2,
     val amoled: Boolean = false,
-    val dynamic: Boolean = true,
+    val dynamic: Boolean = false,
     val accent: Int = 0,
     val language: String = "",
     val showLyrics: Boolean = true,

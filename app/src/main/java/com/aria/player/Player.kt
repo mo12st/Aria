@@ -43,6 +43,9 @@ object Player {
             controller = c
             c.addListener(object : M3Player.Listener {
                 override fun onEvents(player: M3Player, events: M3Player.Events) { sync(player) }
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    mediaItem?.mediaId?.toLongOrNull()?.let { History.record(it) }
+                }
             })
             sync(c)
             pending?.invoke(); pending = null

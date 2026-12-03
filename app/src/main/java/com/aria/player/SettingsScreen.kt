@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.core.net.toUri
@@ -71,17 +72,9 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
             scope.launch { Prefs.setLyricsFolder(uri.toString()) }
         }
     }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(tr("Settings", "الإعدادات")) },
-                navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
-        },
-    ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 40.dp)) {
+    Column(Modifier.fillMaxSize()) {
+        Text(tr("Settings", "الإعدادات", "الإعدادات"), Modifier.statusBarsPadding().padding(start = 20.dp, top = 20.dp, bottom = 8.dp), fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Section(tr("Appearance", "المظهر"))
                 ChoiceRow(tr("Theme", "السمة"), listOf(tr("System", "النظام"), tr("Light", "فاتح"), tr("Dark", "داكن")), s.themeMode) { scope.launch { Prefs.setTheme(it) } }

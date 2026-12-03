@@ -72,3 +72,25 @@ fun Artwork(song: Song?, modifier: Modifier = Modifier, px: Int = 256, round: Bo
         else Icon(Icons.Rounded.MusicNote, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
     }
 }
+
+object ArtColor {
+    private val cache = HashMap<Long, Int>()
+    fun of(ctx: Context, s: Song): Int? {
+        cache[s.id]?.let { return it }
+        val b = Art.load(ctx, s, 128) ?: return null
+        val p = androidx.palette.graphics.Palette.from(b).maximumColorCount(12).generate()
+        val sw = p.darkVibrantSwatch ?: p.vibrantSwatch ?: p.dominantSwatch ?: p.mutedSwatch ?: return null
+        val c = androidx.core.graphics.ColorUtils.blendARGB(sw.rgb, android.graphics.Color.BLACK, 0.35f)
+        cache[s.id] = c
+        return c
+    }
+}
+
+@Composable
+fun rememberArtColor(song: Song?, fallback: androidx.compose.ui.graphics.Color): androidx.compose.runtime.State<androidx.compose.ui.graphics.Color> {
+    val ctx = LocalContext.current
+    return produceState(fallback, song?.id) {
+        val c = if (song == null) null else withContext(Dispatchers.IO) { ArtColor.of(ctx, song) }
+        value = if (c != null) androidx.compose.ui.graphics.Color(c) else fallback
+    }
+}

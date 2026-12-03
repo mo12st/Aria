@@ -14,9 +14,11 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -61,14 +63,64 @@ fun Root(s: Settings) {
     }
     LaunchedEffect(perm, s.minLenSec) { if (perm) Library.refresh(s.minLenSec) }
 
-    var screen by remember { mutableStateOf("home") }
+    val act = ctx as? android.app.Activity
+    val ex = act?.intent
+    val debuggable = (ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    val demo = debuggable && ex?.getBooleanExtra("aria_demo", false) == true
+    var tab by remember { mutableIntStateOf(if (demo) (ex?.getIntExtra("aria_tab", 0) ?: 0) else 0) }
+    var detail by remember { mutableStateOf<Shelf?>(null) }
     var showNow by remember { mutableStateOf(false) }
-    BackHandler(showNow || screen != "home") { if (showNow) showNow = false else screen = "home" }
+    if (demo) LaunchedEffect(Library.loaded, Library.songs.size) {
+        if (!Library.loaded || Library.songs.isEmpty()) return@LaunchedEffect
+        Demo.lyrics = ex?.getBooleanExtra("aria_lyrics", true)
+        val songs = Library.songs
+        History.seedDemo(songs)
+        if (Playlists.liked.isEmpty()) songs.take(3).forEach { Playlists.toggleLike(it.id) }
+        if (Playlists.lists.isEmpty()) Playlists.create("Road trip", songs.first().id).also { p -> songs.drop(1).take(3).forEach { Playlists.add(p.id, it.id) } }
+        songs.take(3).forEachIndexed { i, sg ->
+            LyricsRepo.save(ctx, sg, (0 until 24).joinToString("\n") { n -> "[%02d:%02d.00]%s".format(n * 5 / 60, n * 5 % 60, listOf("Walking through the quiet night", "Every light is calling me", "Hold the moment, let it stay", "Sing it like it's yours to keep")[(n + i) % 4]) })
+        }
+        if (ex?.getBooleanExtra("aria_play", false) == true) {
+            Player.play(songs, 0)
+            kotlinx.coroutines.delay(1500)
+            Player.seekTo(12_000)
+        }
+        val pl = ex?.getStringExtra("aria_open")
+        if (pl == "liked") detail = Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, Playlists.LIKED)
+        if (pl == "playlist") Playlists.lists.firstOrNull()?.let { detail = Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it.id) }
+        if (ex?.getBooleanExtra("aria_now", false) == true) showNow = true
+    }
+    BackHandler(showNow || detail != null || tab != 0) { if (showNow) showNow = false else if (detail != null) detail = null else tab = 0 }
 
     Box(Modifier.fillMaxSize()) {
-        if (screen == "settings") SettingsScreen(s) { screen = "home" }
-        else HomeScreen(s, perm, onSettings = { screen = "settings" }, onOpenNow = { showNow = true },
-            onGrant = { launcher.launch(arrayOf(audioPerm())) })
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+                    MiniPlayer(s) { showNow = true }
+                    AriaNavBar(tab) { tab = it; detail = null }
+                }
+            },
+        ) { pad ->
+            Box(Modifier.padding(pad).fillMaxSize()) {
+                val d = detail
+                if (!perm) {
+                    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(tr("Aria needs access to your music files.", "يحتاج أريا إلى الوصول لملفات الموسيقى.", "أريا محتاج يوصل لملفات الأغاني بتاعتك."), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(16.dp))
+                        Button({ launcher.launch(arrayOf(audioPerm())) }) { Text(tr("Allow access", "السماح بالوصول", "اسمح بالوصول")) }
+                    }
+                } else if (d != null) {
+                    if (d.playlistId != null) PlaylistScreen(s, d.playlistId) { detail = null } else DetailScreen(s, d) { detail = null }
+                } else when (tab) {
+                    0 -> HomeTab(s) { detail = it }
+                    1 -> SearchTab(s)
+                    2 -> LibraryTab(s) { detail = it }
+                    else -> SettingsScreen(s) { tab = 0 }
+                }
+            }
+        }
         AnimatedVisibility(showNow, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             NowPlaying(s) { showNow = false }
         }

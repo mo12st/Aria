@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +38,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+object Demo { var lyrics: Boolean? = null }
+
 @Composable
 fun NowPlaying(s: Settings, onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -41,10 +47,15 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
     val song = Player.current
     var pos by remember { mutableLongStateOf(0L) }
     var drag by remember { mutableStateOf<Float?>(null) }
-    var showPane by remember(s.showLyrics) { mutableStateOf(s.showLyrics) }
+    var showPane by remember { mutableStateOf(Demo.lyrics ?: s.showLyrics) }
     var reload by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
-    var dialog by remember { mutableStateOf("") } // "", search, paste, sleep
+    var dialog by remember { mutableStateOf("") } // "", search, paste, sleep, playlist
+
+    val tintTarget by rememberArtColor(song, MaterialTheme.colorScheme.surfaceVariant)
+    val tint by animateColorAsState(tintTarget, tween(700), label = "tint")
+    val white = Color.White
+    val dim = Color.White.copy(alpha = 0.65f)
 
     val view = LocalView.current
     DisposableEffect(s.keepScreenOn) {
@@ -68,20 +79,30 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.background)))) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp)) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint, Color(0xFF0B0B0F))))) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClose) { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(32.dp)) }
-                Spacer(Modifier.weight(1f))
-                Text(tr("Now playing", "قيد التشغيل"), style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.weight(1f))
+                IconButton(onClose) { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(32.dp), tint = white) }
+                if (showPane) {
+                    Artwork(song, Modifier.size(44.dp), 128, s.roundArt)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(song?.title ?: "", color = white, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song?.artist ?: "", color = dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (song != null) LikeButton(song.id, white)
+                } else {
+                    Spacer(Modifier.weight(1f))
+                    Text(tr("Playing from your library", "قيد التشغيل من مكتبتك", "شغّال من مكتبتك"), color = dim, fontSize = 12.sp)
+                    Spacer(Modifier.weight(1f))
+                }
                 Box {
-                    IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, null) }
+                    IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = white) }
                     DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text(tr("Search lyrics online", "ابحث عن الكلمات")) }, { menu = false; dialog = "search" }, leadingIcon = { Icon(Icons.Rounded.Search, null) })
-                        DropdownMenuItem({ Text(tr("Import lyrics file", "استيراد ملف كلمات")) }, { menu = false; importLauncher.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Rounded.FileOpen, null) })
-                        DropdownMenuItem({ Text(tr("Paste lyrics", "لصق الكلمات")) }, { menu = false; dialog = "paste" }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
-                        DropdownMenuItem({ Text(tr("Remove saved lyrics", "حذف الكلمات المحفوظة")) }, {
+                        DropdownMenuItem({ Text(tr("Add to playlist", "إضافة إلى قائمة", "ضيف لقائمة")) }, { menu = false; dialog = "playlist" }, leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, null) })
+                        DropdownMenuItem({ Text(tr("Search lyrics online", "ابحث عن الكلمات", "دوّر على الكلمات")) }, { menu = false; dialog = "search" }, leadingIcon = { Icon(Icons.Rounded.Search, null) })
+                        DropdownMenuItem({ Text(tr("Import lyrics file", "استيراد ملف كلمات", "استورد ملف كلمات")) }, { menu = false; importLauncher.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Rounded.FileOpen, null) })
+                        DropdownMenuItem({ Text(tr("Paste lyrics", "لصق الكلمات", "الصق الكلمات")) }, { menu = false; dialog = "paste" }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) })
+                        DropdownMenuItem({ Text(tr("Remove saved lyrics", "حذف الكلمات المحفوظة", "امسح الكلمات المحفوظة")) }, {
                             menu = false; song?.let { LyricsRepo.clear(ctx, it); reload++ }
                         }, leadingIcon = { Icon(Icons.Rounded.Delete, null) })
                     }
@@ -97,46 +118,54 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                         onPaste = { dialog = "paste" },
                     )
                 } else {
-                    Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f), 800, s.roundArt)
+                    Artwork(song, Modifier.fillMaxWidth().padding(vertical = 8.dp).aspectRatio(1f).shadow(28.dp, RoundedCornerShape(14.dp)), 900, s.roundArt)
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Text(song?.title ?: "", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(song?.artist ?: "", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!showPane) {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(song?.title ?: "", color = white, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song?.artist ?: "", color = dim, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (song != null) LikeButton(song.id, white, 28)
+                }
+            }
             val dur = Player.durationMs.coerceAtLeast(1L)
             Slider(
                 value = (drag ?: pos.toFloat()).coerceIn(0f, dur.toFloat()),
                 onValueChange = { drag = it },
                 onValueChangeFinished = { drag?.let { Player.seekTo(it.toLong()) }; drag = null },
                 valueRange = 0f..dur.toFloat(),
+                colors = SliderDefaults.colors(thumbColor = white, activeTrackColor = white, inactiveTrackColor = white.copy(alpha = 0.25f)),
             )
             Row(Modifier.fillMaxWidth()) {
-                Text(fmt((drag ?: pos.toFloat()).toLong()), style = MaterialTheme.typography.bodySmall)
+                Text(fmt((drag ?: pos.toFloat()).toLong()), color = dim, fontSize = 12.sp)
                 Spacer(Modifier.weight(1f))
-                Text(fmt(Player.durationMs), style = MaterialTheme.typography.bodySmall)
+                Text(fmt(Player.durationMs), color = dim, fontSize = 12.sp)
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ Player.toggleShuffle() }) {
-                    Icon(Icons.Rounded.Shuffle, null, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.Shuffle, null, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else dim)
                 }
-                IconButton({ Player.previous() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, null, Modifier.size(36.dp)) }
-                FilledIconButton({ Player.toggle() }, Modifier.size(72.dp)) {
-                    Icon(if (Player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(40.dp))
+                IconButton({ Player.previous() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, null, Modifier.size(38.dp), tint = white) }
+                FilledIconButton({ Player.toggle() }, Modifier.size(72.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = white, contentColor = Color.Black)) {
+                    Icon(if (Player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(42.dp))
                 }
-                IconButton({ Player.next() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, null, Modifier.size(36.dp)) }
+                IconButton({ Player.next() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, null, Modifier.size(38.dp), tint = white) }
                 IconButton({ Player.cycleRepeat() }) {
                     Icon(
                         if (Player.repeat == M3Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, null,
-                        tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim
                     )
                 }
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 IconButton({ showPane = !showPane }) {
-                    Icon(Icons.Rounded.Lyrics, null, tint = if (showPane) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.Lyrics, null, tint = if (showPane) MaterialTheme.colorScheme.primary else dim)
                 }
+                IconButton({ dialog = "playlist" }) { Icon(Icons.Rounded.PlaylistAdd, null, tint = dim) }
                 IconButton({ dialog = "sleep" }) {
-                    Icon(Icons.Rounded.Bedtime, null, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.Bedtime, null, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim)
                 }
                 IconButton({
                     try {
@@ -147,7 +176,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     } catch (_: Exception) {
                         Toast.makeText(ctx, tr0(ctx, "No system equalizer found", "لا يوجد معادل صوت في النظام"), Toast.LENGTH_SHORT).show()
                     }
-                }) { Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }) { Icon(Icons.Rounded.GraphicEq, null, tint = dim) }
             }
         }
     }
@@ -160,6 +189,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             if (song != null && LrcParser.parse(raw, "paste") != null) { LyricsRepo.save(ctx, song, raw); reload++ }
             dialog = ""
         }
+        "playlist" -> if (song != null) AddToPlaylistDialog(song.id) { dialog = "" }
         "sleep" -> AlertDialog(
             onDismissRequest = { dialog = "" }, confirmButton = {},
             title = { Text(tr("Sleep timer", "مؤقت النوم")) },
@@ -187,14 +217,14 @@ fun LyricsPane(
     s: Settings, done: Boolean, lyrics: Lyrics?, pos: Long,
     onSeek: (Long) -> Unit, onSearch: () -> Unit, onImport: () -> Unit, onPaste: () -> Unit,
 ) {
-    if (!done) { CircularProgressIndicator(); return }
+    if (!done) { CircularProgressIndicator(color = Color.White); return }
     if (lyrics == null) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Rounded.Lyrics, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(tr("No lyrics found for this song", "لم يتم العثور على كلمات لهذه الأغنية"), textAlign = TextAlign.Center)
-            Button(onSearch) { Text(tr("Search online", "بحث على الإنترنت")) }
-            FilledTonalButton(onImport) { Text(tr("Import .lrc / .txt", "استيراد ملف")) }
-            TextButton(onPaste) { Text(tr("Paste lyrics", "لصق الكلمات")) }
+            Icon(Icons.Rounded.Lyrics, null, Modifier.size(48.dp), tint = Color.White)
+            Text(tr("No lyrics found for this song", "لم يتم العثور على كلمات لهذه الأغنية", "مفيش كلمات للأغنية دي"), textAlign = TextAlign.Center, color = Color.White)
+            Button(onSearch) { Text(tr("Search online", "بحث على الإنترنت", "دوّر أونلاين")) }
+            FilledTonalButton(onImport) { Text(tr("Import .lrc / .txt", "استيراد ملف", "استورد ملف")) }
+            TextButton(onPaste) { Text(tr("Paste lyrics", "لصق الكلمات", "الصق الكلمات"), color = Color.White) }
         }
         return
     }
@@ -205,30 +235,27 @@ fun LyricsPane(
         ans
     } else -1
     LaunchedEffect(active) {
-        if (active >= 0) state.animateScrollToItem(active, -(state.layoutInfo.viewportSize.height / 3))
+        if (active >= 0) state.animateScrollToItem(active, -(state.layoutInfo.viewportSize.height / 4))
     }
-    LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val size = s.lyricsSize + 10
+    LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 24.dp, bottom = 220.dp)) {
         itemsIndexed(lyrics.lines) { i, line ->
             val isActive = i == active
-            val color by animateColorAsState(
-                if (active < 0 || isActive) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.40f),
-                label = "lc"
-            )
+            val a by animateFloatAsState(if (active < 0 || isActive) 1f else 0.38f, tween(350), label = "la")
             Text(
-                line.text.ifBlank { "♪" },
+                line.text.ifBlank { "..." },
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                     .clickable(enabled = lyrics.synced && line.timeMs >= 0) { onSeek(line.timeMs) }
-                    .padding(vertical = 7.dp, horizontal = 4.dp),
-                color = if (isActive) MaterialTheme.colorScheme.primary else color,
-                fontSize = (if (isActive) s.lyricsSize + 4 else s.lyricsSize).sp,
-                lineHeight = ((if (isActive) s.lyricsSize + 4 else s.lyricsSize) * 1.35f).sp,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                textAlign = TextAlign.Center,
+                    .padding(vertical = 8.dp, horizontal = 2.dp),
+                color = Color.White.copy(alpha = if (active < 0) 0.9f else a),
+                fontSize = size.sp, lineHeight = (size * 1.25f).sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Start,
             )
         }
         item {
             Text(tr("Lyrics: ${lyrics.source}", "الكلمات: ${lyrics.source}", "الكلمات: ${lyrics.source}"), Modifier.padding(top = 24.dp),
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
         }
     }
 }
