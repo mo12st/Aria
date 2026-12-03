@@ -79,7 +79,7 @@ object Plugins {
                 while (true) {
                     val e = z.nextEntry ?: break
                     val n = e.name
-                    if (n == "manifest.json") manifest = z.readBytes() else if (n.endsWith(".png") && !n.contains("/")) { if (n == "sheet.png") sheet = z.readBytes() }
+                    if (n == "manifest.json") manifest = readCapped(z, 64_000) else if (n == "sheet.png") sheet = readCapped(z, 1_500_000)
                 }
             }
             val m = JSONObject(String(manifest ?: error("no manifest")))
@@ -90,6 +90,13 @@ object Plugins {
             sheet?.let { File(d, "sheet.png").writeBytes(it) }
             reload(c); true
         } catch (e: Exception) { status = "net"; false } finally { busy = false }
+    }
+
+    /** Zip-bomb guard: never inflate more than max bytes from one entry. */
+    private fun readCapped(z: ZipInputStream, max: Int): ByteArray {
+        val out = ByteArrayOutputStream(); val b = ByteArray(8192)
+        while (true) { val n = z.read(b); if (n < 0) break; out.write(b, 0, n); if (out.size() > max) error("entry too large") }
+        return out.toByteArray()
     }
 
     fun remove(c: Context, id: String) { File(root(c), id).deleteRecursively(); reload(c) }

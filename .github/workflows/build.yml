@@ -14,6 +14,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
       - name: Assemble APK (stable signing key when secrets exist)
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
