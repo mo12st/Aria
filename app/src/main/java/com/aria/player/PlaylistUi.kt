@@ -157,7 +157,7 @@ fun PlaylistScreen(s: Settings, id: String, onBack: () -> Unit) {
                     }
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickable { Player.play(songs, i) },
+                modifier = Modifier.background(androidx.compose.animation.animateColorAsState(if (playing) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent, androidx.compose.animation.core.tween(300), label = "rowBg").value).clickable { Player.play(songs, i) },
             )
         }
     }
