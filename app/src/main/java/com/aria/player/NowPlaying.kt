@@ -10,6 +10,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -376,14 +378,17 @@ private fun LyricLineItem(
 ) {
     val sub = if (swap && sub0 != null) line.text else sub0
     val isActive = synced && dist == 0
+    val ctxMotion = androidx.compose.ui.platform.LocalContext.current
     val alpha by animateFloatAsState(if (!synced) 0.92f else when (dist) { 0 -> 1f; 1 -> 0.5f; 2 -> 0.34f; else -> 0.22f }, tween(450), label = "a")
-    val scale by animateFloatAsState(if (!synced || isActive) 1f else 0.92f, tween(450), label = "s")
+    val reduced = remember { android.provider.Settings.Global.getFloat(ctxMotion.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val scale by animateFloatAsState(if (!synced || isActive) 1f else 0.9f, if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 120f), label = "s")
+    val lift by animateFloatAsState(if (synced && isActive) -2f else 0f, if (reduced) snap() else tween(420), label = "lift")
     val blur by animateDpAsState(if (!synced || dist <= 1) 0.dp else (minOf(dist, 5) * 1.1f).dp, tween(450), label = "b")
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val text = if (swap && sub0 != null) AnnotatedString(sub0) else if (isActive) karaoke(line, nextTime, pos.longValue) else AnnotatedString(line.text.ifBlank { "\u266A" })
     Column(
         Modifier.fillMaxWidth()
-            .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f) }
+            .graphicsLayer { scaleX = scale; scaleY = scale; translationY = lift.dp.toPx(); transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f) }
             .then(if (blur > 0.dp) Modifier.blur(blur) else Modifier)
             .clip(RoundedCornerShape(10.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLong)
