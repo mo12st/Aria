@@ -85,7 +85,8 @@ fun Root(s: Settings) {
     if (demo) LaunchedEffect(Library.loaded, Library.songs.size) {
         if (!Library.loaded || Library.songs.isEmpty()) return@LaunchedEffect
         Prefs.setTheme(ex?.getIntExtra("aria_theme", 2) ?: 2)
-        ex?.getStringExtra("aria_look")?.let { Prefs.setLook(it) }
+        Prefs.setLook(ex?.getStringExtra("aria_look") ?: "streamline")
+        Prefs.setLanguage(ex?.getStringExtra("aria_lang") ?: "en")
         Demo.lyrics = ex?.getBooleanExtra("aria_lyrics", true)
         val songs = Library.songs
         History.seedDemo(songs)

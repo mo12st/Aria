@@ -61,10 +61,9 @@ for l in ink paper midnight rose mocha mint sunset; do
 done
 shot look_ink_now --ez aria_play true --ez aria_now true --es aria_look ink
 shot look_paper_now --ez aria_play true --ez aria_now true --es aria_look paper
-adb shell cmd locale set-app-locales com.aria.player --locales ar-EG || true
-shot ar_home --ei aria_tab 0 --ez aria_play true
-shot ar_now_lyrics --ez aria_play true --ez aria_now true --ez aria_lyrics true
-shot ar_settings --ei aria_tab 3
-shot ar_library --ei aria_tab 2
-adb shell cmd locale set-app-locales com.aria.player --locales en-US || true
+shot ar_home --es aria_lang ar --ei aria_tab 0 --ez aria_play true
+shot ar_now_lyrics --es aria_lang ar --ez aria_play true --ez aria_now true --ez aria_lyrics true
+shot ar_settings --es aria_lang ar --ei aria_tab 3
+shot ar_library --es aria_lang ar --ei aria_tab 2
+shot eg_home --es aria_lang ar-EG --ei aria_tab 0 --ez aria_play true
 ls -la shots
