@@ -137,6 +137,13 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable { menu = true }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.MoreVert, null, tint = white) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem({ Text(tr("Add to playlist", "إضافة إلى قائمة", "ضيف لقائمة")) }, { menu = false; dialog = "playlist" }, leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, null) })
+                        DropdownMenuItem({ Text(if (Player.sleepEndsAt > 0) tr("Sleep timer (on)", "مؤقت النوم (مفعّل)", "مؤقت النوم (شغّال)") else tr("Sleep timer", "مؤقت النوم", "مؤقت النوم")) }, { menu = false; dialog = "sleep" }, leadingIcon = { Icon(Icons.Rounded.Bedtime, null) })
+                        DropdownMenuItem({ Text(if (s.eqOn) tr("Equalizer: on", "المعادل: مفعّل", "الإيكولايزر: شغّال") else tr("Equalizer: off", "المعادل: متوقف", "الإيكولايزر: مقفول")) }, { menu = false; scope.launch { Prefs.setEqOn(!s.eqOn) } }, leadingIcon = { Icon(Icons.Rounded.GraphicEq, null) })
+                        DropdownMenuItem({ Text(if (s.translateOn) tr("Translation: on", "الترجمة: مفعّلة", "الترجمة: شغّالة") else tr("Translate lyrics", "ترجمة الكلمات", "ترجم الكلمات")) }, {
+                            menu = false
+                            if (s.translateOn) scope.launch { Prefs.setTranslateOn(false) }
+                            else if (s.translateAck) scope.launch { Prefs.setTranslateOn(true) } else askTranslate = true
+                        }, leadingIcon = { Icon(Icons.Rounded.Translate, null) })
                         DropdownMenuItem({ Text(tr("Open in Spotify", "افتح في سبوتيفاي", "افتح في سبوتيفاي")) }, { menu = false; song?.let { SpotifyBridge.openSong(ctx, it, noSpotifyMsg) } }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
                         DropdownMenuItem({ Text(tr("Share track", "شارك الأغنية", "شير الأغنية")) }, { menu = false; song?.let { SpotifyBridge.shareSong(ctx, it, shareTitle) } }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
                         DropdownMenuItem({ Text(tr("Search lyrics online", "ابحث عن الكلمات", "دوّر على الكلمات")) }, { menu = false; dialog = "search" }, leadingIcon = { Icon(Icons.Rounded.Search, null) })
@@ -207,15 +214,15 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             }
             }
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                IconPill(AI.Lyrics, { showPane = !showPane }, tint = if (showPane) MaterialTheme.colorScheme.primary else dim, bg = chipBg(showPane), box = 40.dp)
-                IconPill(AI.Translate, {
-                    if (s.translateOn) scope.launch { Prefs.setTranslateOn(false) }
-                    else if (s.translateAck) scope.launch { Prefs.setTranslateOn(true) } else askTranslate = true
-                }, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.translateOn), box = 40.dp)
-                IconPill(AI.AddList, { dialog = "playlist" }, tint = dim, bg = chipBg(false), box = 40.dp)
-                IconPill(AI.Moon, { dialog = "sleep" }, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim, bg = chipBg(Player.sleepEndsAt > 0), box = 40.dp)
-                IconPill(AI.Eq, { scope.launch { Prefs.setEqOn(!s.eqOn) } }, tint = if (s.eqOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.eqOn), box = 40.dp)
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(if (showPane) Color.White else Color.White.copy(alpha = 0.12f)).clickable { showPane = !showPane }.padding(horizontal = 18.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AIcon(AI.Lyrics, tint = if (showPane) Color.Black else white, size = 18.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Lyrics", "الكلمات", "الكلمات"), color = if (showPane) Color.Black else white, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
