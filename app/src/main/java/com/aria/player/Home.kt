@@ -135,7 +135,7 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
             Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 BrandMark(30.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("Aria", fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp)
+                Text(tr("Bocchi", "بوتشي", "بوتشي"), fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp)
                 Spacer(Modifier.width(14.dp))
                 Row(
                     Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).pressable { Player.play(all.shuffled(), 0) }.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -152,6 +152,8 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
         item {
             Text(greeting() + if (s.profileName.isNotBlank()) ", " + s.profileName.trim() else "", Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp),
                 fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp, lineHeight = 32.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            run { val c = androidx.compose.ui.platform.LocalContext.current; val v = remember { c.packageManager.getPackageInfo(c.packageName, 0).let { "${it.versionName} (${it.longVersionCode})" } }
+                Text("Home v2 / build $v", Modifier.padding(start = 20.dp, bottom = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
         }
         item {
             val lst = androidx.compose.foundation.lazy.rememberLazyListState()

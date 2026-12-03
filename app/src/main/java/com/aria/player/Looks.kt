@@ -148,7 +148,7 @@ fun RetroTitleBar(look: Look) {
             Box(Modifier.size(5.dp).clip(CircleShape).background(if (glass) Color.White else Color(0xFF000080)).align(Alignment.Center))
         }
         Spacer(Modifier.width(8.dp))
-        Text("Aria Player", Modifier.weight(1f), color = if (glass) Color(0xFF082B4F) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+        Text("Bocchi Player", Modifier.weight(1f), color = if (glass) Color(0xFF082B4F) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
             style = TextStyle(fontFamily = look.font))
         listOf("_", "□", "×").forEachIndexed { i, g ->
             Box(
