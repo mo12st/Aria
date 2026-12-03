@@ -188,6 +188,23 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
+        if (chip == 0) item {
+            val albums = remember(all) { all.groupBy { it.album }.entries.filter { it.key.isNotBlank() && !it.key.equals("Unknown", true) }.sortedByDescending { e -> e.value.maxOf { it.dateAdded } }.take(12) }
+            if (albums.isNotEmpty()) Column {
+                SectionHeader(tr("Albums", "الألبومات", "الألبومات"), tr("From your library", "من مكتبتك", "من مكتبتك"))
+                LazyRow(contentPadding = PaddingValues(horizontal = Space.margin), horizontalArrangement = Arrangement.spacedBy(Space.l)) {
+                    items(albums.size) { i ->
+                        val e = albums[i]
+                        Column(Modifier.width(120.dp).pressable { Player.play(e.value, 0) }) {
+                            Artwork(e.value.first(), Modifier.size(120.dp).clip(RoundedCornerShape(Radius.feature)), 300, false)
+                            Spacer(Modifier.height(Space.s))
+                            Text(e.key, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(e.value.first().artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
         if (chip == 2) {
             item { SectionTitle(tr("Your playlists", "قوائمك", "قوائمك")) }
             item { Box(Modifier.heightIn(max = 600.dp)) { PlaylistsPane(s) { onOpen(Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it)) } } }

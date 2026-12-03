@@ -238,19 +238,16 @@ fun Avatar(s: Settings, size: Dp, onClick: (() -> Unit)? = null) {
     }
 }
 
-/** Rounded settings group with a header row (icon + title). Hidden when the search text does not match. */
+/** Settings group: hairline above, small caps title in the accent colour, content directly on the page. Hidden when the search text does not match. */
 @Composable
 fun SectionCard(q: String, title: String, icon: AI, keys: String, content: @Composable ColumnScope.() -> Unit) {
     if (q.isNotBlank() && !(title + " " + keys).contains(q.trim(), ignoreCase = true)) return
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), RoundedCornerShape(24.dp)).padding(bottom = 10.dp)) {
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                AIcon(icon, tint = MaterialTheme.colorScheme.primary, size = 20.dp)
-            }
-            Spacer(Modifier.width(12.dp))
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    Column(Modifier.padding(top = Space.xl).fillMaxWidth().padding(bottom = Space.s)) {
+        Box(Modifier.padding(horizontal = Space.margin).fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)))
+        Row(Modifier.padding(start = Space.margin, end = Space.margin, top = Space.l, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+            AIcon(icon, tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+            Spacer(Modifier.width(Space.s))
+            Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
         }
         content()
     }
