@@ -2,6 +2,8 @@
 set -x
 mkdir -p shots
 adb wait-for-device
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global window_animation_scale 0 || true
 adb shell input keyevent 82 || true
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant com.aria.player android.permission.READ_MEDIA_AUDIO || true

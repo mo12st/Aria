@@ -1,20 +1,16 @@
 #!/bin/bash
-# Generates 8 tiny test tracks with tags and cover art (sine tones, no copyrighted audio).
+# Generates 8 test tracks (sine tones, no copyrighted audio) with tags and cover art.
 set -e
-mkdir -p music
+mkdir -p music tmp
 i=0
 while IFS='|' read -r title artist album color freq; do
   i=$((i+1))
-  ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=${freq}:duration=90" \
-    -f lavfi -i "gradients=s=500x500:c0=${color}:c1=0x101018:duration=1:speed=0.0001" -frames:v 1 \
-    -map 0:a -map 1:v -c:a libmp3lame -b:a 96k -c:v mjpeg -id3v2_version 3 \
+  ffmpeg -y -loglevel error -f lavfi -i "color=c=${color}:s=500x500:d=1" \
+    -vf "drawbox=x=90:y=90:w=320:h=320:color=white@0.18:t=fill,drawbox=x=190:y=190:w=120:h=120:color=black@0.35:t=fill" -frames:v 1 tmp/$i.jpg
+  ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=${freq}:duration=90" -c:a libmp3lame -b:a 64k tmp/$i.mp3
+  ffmpeg -y -loglevel error -i tmp/$i.mp3 -i tmp/$i.jpg -map 0:a -map 1:v -c copy -id3v2_version 3 \
     -metadata title="$title" -metadata artist="$artist" -metadata album="$album" -metadata track="$i" \
-    -disposition:v attached_pic "music/$i.mp3" || \
-  ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=${freq}:duration=90" \
-    -f lavfi -i "color=c=${color}:s=500x500:d=1" -frames:v 1 \
-    -map 0:a -map 1:v -c:a libmp3lame -b:a 96k -c:v mjpeg -id3v2_version 3 \
-    -metadata title="$title" -metadata artist="$artist" -metadata album="$album" -metadata track="$i" \
-    -disposition:v attached_pic "music/$i.mp3"
+    -disposition:v attached_pic music/$i.mp3
 done <<'LIST'
 Midnight Drive|Nova Lane|Neon Hours|0x8E2DE2|220
 Golden Hour|Nova Lane|Neon Hours|0xF5C518|262
