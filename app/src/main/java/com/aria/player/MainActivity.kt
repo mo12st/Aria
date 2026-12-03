@@ -89,6 +89,7 @@ fun Root(s: Settings) {
         Prefs.setLanguage(ex?.getStringExtra("aria_lang") ?: "en")
         if (ex?.getBooleanExtra("aria_eq", false) == true) { Prefs.setEqOn(true); Prefs.setEqPreset(-1); Prefs.setBass(400); Prefs.setNormalize(true) }
         Demo.lyrics = ex?.getBooleanExtra("aria_lyrics", true)
+        Demo.menu = ex?.getBooleanExtra("aria_menu", false) == true
         val songs = Library.songs
         History.seedDemo(songs)
         if (Playlists.liked.isEmpty()) songs.take(3).forEach { Playlists.toggleLike(it.id) }

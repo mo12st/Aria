@@ -55,7 +55,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-object Demo { var lyrics: Boolean? = null }
+object Demo { var lyrics: Boolean? = null; var menu: Boolean = false }
 
 @Composable
 fun NowPlaying(s: Settings, onClose: () -> Unit) {
@@ -67,7 +67,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
     var showPane by remember { mutableStateOf(Demo.lyrics ?: s.showLyrics) }
     var reload by remember { mutableIntStateOf(0) }
-    var menu by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(Demo.menu) }
     val noSpotifyMsg = tr("Spotify is not installed", "سبوتيفاي مش متسطب", "سبوتيفاي مش متسطب")
     val shareTitle = tr("Share track", "شارك الأغنية", "شير الأغنية")
     var dialog by remember { mutableStateOf("") } // "", search, paste, sleep, playlist

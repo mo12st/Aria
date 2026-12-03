@@ -37,10 +37,7 @@ shot 02_library --ei aria_tab 2
 shot 03_now_art --ez aria_play true --ez aria_now true --ez aria_lyrics false
 shot 04_now_lyrics --ez aria_play true --ez aria_now true --ez aria_lyrics true
 # now playing overflow menu (Spotify bridge entries)
-adb shell am force-stop com.aria.player
-adb shell am start -n com.aria.player/.MainActivity --ez aria_demo true --ez aria_play true --ez aria_now true --ez aria_lyrics false
-sleep 12
-adb shell input tap 638 122; sleep 3; adb exec-out screencap -p > shots/23_now_menu.png
+shot 23_now_menu --ez aria_play true --ez aria_now true --ez aria_lyrics false --ez aria_menu true
 shot 05_liked --ez aria_open_dummy true --es aria_open liked
 shot 06_playlist --es aria_open playlist
 shot 07_settings --ei aria_tab 3
