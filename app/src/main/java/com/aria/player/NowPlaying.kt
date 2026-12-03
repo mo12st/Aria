@@ -130,8 +130,9 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     if (song != null) LikeButton(song.id, white)
                 } else {
                     Spacer(Modifier.weight(1f))
-                    Text(tr("Playing from your library", "قيد التشغيل من مكتبتك", "شغّال من مكتبتك").uppercase(), color = dim, fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Playing from your library", "قيد التشغيل من مكتبتك", "شغّال من مكتبتك"), color = dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
+                    if (song != null) Box(Modifier.padding(end = 8.dp).size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { LikeButton(song.id, white) }
                 }
                 Box {
                     Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable { menu = true }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.MoreVert, null, tint = white) }
@@ -172,6 +173,26 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            run {
+                val modes = listOf(tr("Outside your head", "خارج رأسك", "بره دماغك"), tr("All around", "حولك", "حواليك"), tr("Behind you", "خلفك", "ورا ضهرك"), tr("Ear to ear", "من أذن لأذن", "من ودن لودن"), tr("Full surround", "محيطي كامل", "سراوند كامل"))
+                val on = s.fxPreset == Presets.EIGHT_D
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.10f))
+                        .clickable { scope.launch {
+                            val m = s.eightDMode.coerceIn(0, 4)
+                            if (!on) Prefs.setFxPreset(Presets.EIGHT_D) else if (m < 4) Prefs.setEightDMode(m + 1) else { Prefs.setFxPreset(Presets.OFF); Prefs.setEightDMode(0) }
+                        } }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AIcon(AI.Eq, tint = if (on) MaterialTheme.colorScheme.onPrimary else white, size = 22.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text("8D", color = if (on) MaterialTheme.colorScheme.onPrimary else white, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(if (on) modes[s.eightDMode.coerceIn(0, 4)] else tr("Off, tap to turn on", "متوقف، اضغط للتشغيل", "مقفول، دوس للتشغيل"), color = if (on) MaterialTheme.colorScheme.onPrimary else dim, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (on) "${s.eightDMode.coerceIn(0, 4) + 1}/5" else "", color = if (on) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else dim, fontSize = 13.sp)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
             Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp)) {
             val dur = Player.durationMs.coerceAtLeast(1L)
             SeekBar(
@@ -186,16 +207,26 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).then(if (s.npStyle == 2) Modifier.clip(RoundedCornerShape(40.dp)).background(Color.White.copy(alpha = 0.08f)).padding(vertical = 6.dp) else Modifier), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconPill(AI.Shuffle, { Player.toggleShuffle() }, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else dim)
-                IconPill(AI.Prev, { Player.previous() }, tint = white, box = 48.dp, size = 26.dp)
+                IconPill(AI.Prev, { Player.previous() }, tint = white, box = 64.dp, size = 38.dp)
                 Box(
-                    Modifier.size(if (s.npStyle == 1) 72.dp else if (s.npStyle == 3) 68.dp else 62.dp).clip(if (s.npStyle == 1) RoundedCornerShape(24.dp) else CircleShape).background(if (s.npStyle == 0 || s.npStyle == 3) white else MaterialTheme.colorScheme.primary).pressable { Player.toggle() },
+                    Modifier.size(if (s.npStyle == 1) 84.dp else if (s.npStyle == 3) 80.dp else 76.dp).clip(if (s.npStyle == 1) RoundedCornerShape(24.dp) else CircleShape).background(if (s.npStyle == 0 || s.npStyle == 3) white else MaterialTheme.colorScheme.primary).pressable { Player.toggle() },
                     contentAlignment = Alignment.Center,
-                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = if (s.npStyle == 0 || s.npStyle == 3) Color.Black else MaterialTheme.colorScheme.onPrimary, size = 28.dp) }
-                IconPill(AI.Next, { Player.next() }, tint = white, box = 48.dp, size = 26.dp)
+                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = if (s.npStyle == 0 || s.npStyle == 3) Color.Black else MaterialTheme.colorScheme.onPrimary, size = 36.dp) }
+                IconPill(AI.Next, { Player.next() }, tint = white, box = 64.dp, size = 38.dp)
                 IconPill(if (Player.repeat == M3Player.REPEAT_MODE_ONE) AI.RepeatOne else AI.Repeat, { Player.cycleRepeat() }, tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim)
             }
             }
-            Spacer(Modifier.height(4.dp))
+            run {
+                val am = remember { ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
+                val mx = remember { am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() }
+                var vol by remember { mutableFloatStateOf(am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat()) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.VolumeDown, null, Modifier.size(20.dp), tint = dim)
+                    Slider(vol, { vol = it; am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, it.toInt(), 0) }, Modifier.weight(1f), valueRange = 0f..mx,
+                        colors = SliderDefaults.colors(thumbColor = white, activeTrackColor = white, inactiveTrackColor = Color.White.copy(alpha = 0.2f)))
+                    Icon(Icons.Rounded.VolumeUp, null, Modifier.size(20.dp), tint = dim)
+                }
+            }
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.clip(RoundedCornerShape(50)).background(if (showPane) Color.White else Color.White.copy(alpha = 0.12f)).clickable { showPane = !showPane }.padding(horizontal = 18.dp, vertical = 9.dp),
@@ -204,6 +235,12 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     AIcon(AI.Lyrics, tint = if (showPane) Color.Black else white, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(tr("Lyrics", "الكلمات", "الكلمات"), color = if (showPane) Color.Black else white, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Row(Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f)).clickable { dialog = "queue" }.padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.QueueMusic, null, Modifier.size(18.dp), tint = white)
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Queue", "قائمة التشغيل", "القايمة"), color = white, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -255,6 +292,41 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             }
         }
     }
+    }
+
+    if (dialog == "queue") {
+        val qs = remember(Player.current, Player.queueSize) { Player.queueSongs() }
+        val qi = Player.queueIndex()
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { dialog = "" }) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.82f).clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color(0xFF0E0F12), 0.6f), Color(0xFF0E0F12))))
+                .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(16.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f)))
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("Queue", "قائمة التشغيل", "القايمة"), color = white, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Row(Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f)), verticalAlignment = Alignment.CenterVertically) {
+                        IconPill(AI.Shuffle, { Player.toggleShuffle() }, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else dim)
+                        IconPill(if (Player.repeat == M3Player.REPEAT_MODE_ONE) AI.RepeatOne else AI.Repeat, { Player.cycleRepeat() }, tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim)
+                    }
+                }
+                Text(tr("${qs.size} songs", "${qs.size} أغنية", "${qs.size} أغنية"), color = dim, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                val ls = androidx.compose.foundation.lazy.rememberLazyListState(maxOf(qi - 1, 0))
+                androidx.compose.foundation.lazy.LazyColumn(state = ls, modifier = Modifier.weight(1f)) {
+                    androidx.compose.foundation.lazy.itemsIndexed(qs) { i, sg ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (i == qi) Color.White.copy(alpha = 0.10f) else Color.Transparent).clickable { Player.skipTo(i) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Artwork(sg, Modifier.size(48.dp), 128, true)
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(sg.title, color = if (i == qi) MaterialTheme.colorScheme.primary else white, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(sg.artist, color = dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (i == qi) AIcon(AI.Play, tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     if (askTranslate) AlertDialog(

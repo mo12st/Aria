@@ -110,6 +110,9 @@ object Player {
         .setMediaMetadata(MediaMetadata.Builder().setTitle(s.title).setArtist(s.artist).setAlbumTitle(s.album).build())
         .build()
 
+    fun queueSongs(): List<Song> { val c = controller ?: return emptyList(); return (0 until c.mediaItemCount).mapNotNull { c.getMediaItemAt(it).mediaId.toLongOrNull()?.let { id -> Library.byId[id] } } }
+    fun queueIndex(): Int = controller?.currentMediaItemIndex ?: 0
+    fun skipTo(i: Int) { controller?.let { it.seekToDefaultPosition(i); it.play() } }
     fun toggle() { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
     fun next() { controller?.seekToNextMediaItem() }
     fun previous() {
