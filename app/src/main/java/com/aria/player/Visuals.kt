@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
@@ -56,7 +58,7 @@ fun LivingBackground(song: Song?, modifier: Modifier = Modifier) {
         t.animateFloat(0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(30000, easing = LinearEasing)), label = "ph").value
     }
     Box(modifier.clipToBounds().background(Color.Black)) {
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().blur(40.dp)) {
             val w = size.width; val h = size.height
             val base = androidx.compose.ui.graphics.lerp(c0, Color.Black, 0.55f)
             drawRect(Brush.verticalGradient(listOf(base, androidx.compose.ui.graphics.lerp(c1, Color.Black, 0.7f))))
@@ -64,9 +66,9 @@ fun LivingBackground(song: Song?, modifier: Modifier = Modifier) {
             blobs.forEachIndexed { i, c ->
                 val a = phase * (if (i % 2 == 0) 1f else -1f) + i * 1.9f
                 val center = Offset(w * (0.5f + 0.42f * cos(a + i)), h * (0.5f + 0.40f * sin(a * 0.8f + i * 0.7f)))
-                val r = maxOf(w, h) * (0.55f + 0.1f * sin(a * 1.3f))
+                val r = maxOf(w, h) * (0.8f + 0.12f * sin(a * 1.3f))
                 drawCircle(
-                    Brush.radialGradient(0f to c.copy(alpha = 0.85f), 0.55f to c.copy(alpha = 0.38f), 1f to Color.Transparent, center = center, radius = r),
+                    Brush.radialGradient(0f to c.copy(alpha = 0.9f), 0.3f to c.copy(alpha = 0.62f), 0.6f to c.copy(alpha = 0.22f), 0.85f to c.copy(alpha = 0.05f), 1f to Color.Transparent, center = center, radius = r),
                     radius = r, center = center,
                 )
             }
