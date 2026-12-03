@@ -23,7 +23,15 @@ fun tr(en: String, ar: String, eg: String? = null): String {
 private fun legacyScheme(s: Settings, dark: Boolean, amoled: Boolean): ColorScheme {
     val ctx = LocalContext.current
     val a = Accents[s.accent.coerceIn(0, Accents.lastIndex)]
-    var scheme = if (s.dynamic && Build.VERSION.SDK_INT >= 31) {
+    val tp = Plugins.theme(s.pluginsOn.split(',').filter { it.isNotBlank() }.toSet())
+    var scheme = if (tp != null && dark) {
+        val acc = tp["accent"] ?: a
+        darkColorScheme(
+            primary = acc, onPrimary = Color(0xFF0A0C14), secondary = acc, tertiary = acc,
+            background = tp["background"] ?: Color(0xFF0A0C12), surface = tp["surface"] ?: Color(0xFF141824), surfaceVariant = tp["surfaceVariant"] ?: Color(0xFF1E2433),
+            onBackground = tp["onBackground"] ?: Color(0xFFF1F3FA), onSurface = tp["onBackground"] ?: Color(0xFFF1F3FA), onSurfaceVariant = tp["onSurfaceVariant"] ?: Color(0xFF9AA2B8),
+        )
+    } else if (s.dynamic && Build.VERSION.SDK_INT >= 31) {
         if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
     } else if (dark) {
         darkColorScheme(

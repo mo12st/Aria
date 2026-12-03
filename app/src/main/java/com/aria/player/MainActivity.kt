@@ -92,6 +92,7 @@ fun Root(s: Settings) {
         if (ex?.getBooleanExtra("aria_eq", false) == true) { Prefs.setEqOn(true); Prefs.setEqPreset(-1); Prefs.setBass(400); Prefs.setNormalize(true) }
         if (ex?.getBooleanExtra("aria_ambient", false) == true) { Prefs.setAmbientOn(true); Prefs.setAdaptiveOn(true) }
         if (ex?.getBooleanExtra("aria_spatial", false) == true) Prefs.setSpatialOn(true)
+        if (ex?.getBooleanExtra("aria_themeplugin", false) == true) { Plugins.importText(ctx, """{"type":"theme","id":"sunset-demo","name":"Sunset","accent":"#FF8A5B","background":"#120B10","surface":"#1E1319","surfaceVariant":"#2B1B24"}"""); Prefs.setPluginsOn("sunset-demo") }
         ex?.getIntExtra("aria_preset", 0)?.takeIf { it > 0 }?.let { Prefs.setFxPreset(it) }
         Demo.lyrics = ex?.getBooleanExtra("aria_lyrics", true)
         Demo.menu = ex?.getBooleanExtra("aria_menu", false) == true

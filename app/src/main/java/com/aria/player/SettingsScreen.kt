@@ -408,13 +408,25 @@ private fun PluginsSection(s: Settings) {
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Plugins.installed.forEach { p ->
-        SwitchRow(AI.Plus, p.name, if (p.type == "sprite") tr("Animated character on the seek bar", "شخصية متحركة على شريط التقدم", "شخصية بتتحرك على شريط التقدم") else tr("Colored trail behind the progress", "مسار ملوّن خلف التقدم", "مسار ملوّن ورا التقدم"), p.id in on) { v ->
+        SwitchRow(AI.Plus, p.name, if (p.type == "theme") tr("Color theme (dark mode)", "سمة ألوان (الوضع الداكن)", "سمة ألوان (الوضع الداكن)") else if (p.type == "sprite") tr("Animated character on the seek bar", "شخصية متحركة على شريط التقدم", "شخصية بتتحرك على شريط التقدم") else tr("Colored trail behind the progress", "مسار ملوّن خلف التقدم", "مسار ملوّن ورا التقدم"), p.id in on) { v ->
             val others = Plugins.installed.filter { it.type == p.type && it.id != p.id }.map { it.id }.toSet()
             val next = (on - others).let { if (v) it + p.id else it - p.id }
             scope.launch { Prefs.setPluginsOn(next.joinToString(",")) }
         }
         TextButton({ Plugins.remove(ctx, p.id); scope.launch { Prefs.setPluginsOn((on - p.id).joinToString(",")) } }, Modifier.padding(start = 12.dp)) { Text(tr("Remove ${p.name}", "إزالة ${p.name}", "شيل ${p.name}")) }
     }
+    var importMsg by remember { mutableStateOf("") }
+    val themePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val text = withContext(kotlinx.coroutines.Dispatchers.IO) { try { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().take(20_000).toByteArray().toString(Charsets.UTF_8) } } catch (_: Exception) { null } }
+            val err = if (text == null) "format" else Plugins.importText(ctx, text)
+            importMsg = err ?: "ok"
+        }
+    }
+    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        TextButton({ themePicker.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text(tr("Import theme file (.json)", "استيراد ملف سمة (.json)", "استورد ملف سمة (.json)")) }
+    }
+    if (importMsg.isNotEmpty()) Text(if (importMsg == "ok") tr("Theme imported. Switch it on above.", "تم استيراد السمة. فعّلها من الأعلى.", "السمة اتضافت. شغّلها من فوق.") else tr("That file is not a valid theme (needs type, id, name and #RRGGBB colors).", "هذا الملف ليس سمة صالحة (يلزم type و id و name وألوان #RRGGBB).", "الملف ده مش سمة صالحة (محتاج type و id و name وألوان #RRGGBB)."), Modifier.padding(horizontal = 20.dp), fontSize = 13.sp, color = if (importMsg == "ok") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
     val avail = Plugins.store.filter { sp -> Plugins.installed.none { it.id == sp.id } }
     avail.forEach { sp ->
         ListItem(

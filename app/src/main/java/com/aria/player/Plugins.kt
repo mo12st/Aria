@@ -99,6 +99,31 @@ object Plugins {
         return out.toByteArray()
     }
 
+    /** Imports a local theme manifest (JSON text). Returns null on success or an error code: "format", "type", "size". */
+    fun importText(c: Context, text: String): String? {
+        if (text.length > 16_000) return "size"
+        return try {
+            val m = JSONObject(text)
+            if (m.optString("type") != "theme") return "type"
+            val id = m.getString("id").lowercase().filter { it.isLetterOrDigit() || it == '-' }.take(40)
+            val name = m.getString("name").take(40)
+            if (id.isEmpty() || name.isBlank()) return "format"
+            for (k in listOf("accent", "background", "surface", "surfaceVariant", "onBackground", "onSurfaceVariant")) if (m.has(k)) android.graphics.Color.parseColor(m.getString(k))
+            m.put("id", id); m.put("name", name)
+            File(root(c), id).apply { mkdirs() }.let { File(it, "manifest.json").writeText(m.toString()) }
+            reload(c); null
+        } catch (_: Exception) { "format" }
+    }
+
+    /** Colors of the enabled theme pack, or null. Missing keys fall back to the default scheme. */
+    fun theme(enabled: Set<String>): Map<String, Color>? = installed.firstOrNull { it.type == "theme" && it.id in enabled }?.let { p ->
+        try {
+            val out = HashMap<String, Color>()
+            for (k in listOf("accent", "background", "surface", "surfaceVariant", "onBackground", "onSurfaceVariant")) if (p.manifest.has(k)) out[k] = Color(android.graphics.Color.parseColor(p.manifest.getString(k)))
+            out
+        } catch (_: Exception) { null }
+    }
+
     fun remove(c: Context, id: String) { File(root(c), id).deleteRecursively(); reload(c) }
 
     /** Active sprite from an enabled pack, or null. */
