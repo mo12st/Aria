@@ -2,6 +2,7 @@ package com.aria.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -53,6 +54,7 @@ fun greeting(): String {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
     val ctx = LocalContext.current
@@ -231,24 +233,32 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
             }
             itemsIndexed(sortedAll, key = { _, song -> "all${song.id}" }) { i, song ->
                 val playing = Player.current?.id == song.id
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
-                        .clip(RoundedCornerShape(Radius.art))
-                        .pressable { Player.play(sortedAll, i) }.padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (s.artInLists) { Artwork(song, Modifier.size(52.dp), 128, s.roundArt); Spacer(Modifier.width(12.dp)) }
-                    Column(Modifier.weight(1f)) {
-                        Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                            color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
-                        Text("${song.artist} · ${song.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                var rowMenu by remember { mutableStateOf(false) }
+                val rowCtx = androidx.compose.ui.platform.LocalContext.current
+                Box {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+                            .clip(RoundedCornerShape(Radius.art))
+                            .combinedClickable(onClick = { Player.play(sortedAll, i) }, onLongClick = { rowMenu = true }).padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (s.artInLists) { Artwork(song, Modifier.size(52.dp), 128, s.roundArt); Spacer(Modifier.width(12.dp)) }
+                        Column(Modifier.weight(1f)) {
+                            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                                color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
+                            Text("${song.artist} · ${song.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (s.homeSort == 3) tr("${History.counts[song.id] ?: 0} plays", "${History.counts[song.id] ?: 0} مرة", "${History.counts[song.id] ?: 0} مرة")
+                            else "%d:%02d".format(song.durationMs / 60000, song.durationMs / 1000 % 60),
+                            fontSize = 12.sp, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (s.homeSort == 3) tr("${History.counts[song.id] ?: 0} plays", "${History.counts[song.id] ?: 0} مرة", "${History.counts[song.id] ?: 0} مرة")
-                        else "%d:%02d".format(song.durationMs / 60000, song.durationMs / 1000 % 60),
-                        fontSize = 12.sp, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    DropdownMenu(rowMenu, { rowMenu = false }, Modifier.align(Alignment.TopEnd)) {
+                        DropdownMenuItem({ Text(tr("Open in Spotify", "افتح في سبوتيفاي", "افتح في سبوتيفاي")) }, { rowMenu = false; SpotifyBridge.openSong(rowCtx, song) }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
+                        DropdownMenuItem({ Text(tr("Share track", "شارك الأغنية", "شير الأغنية")) }, { rowMenu = false; SpotifyBridge.shareSong(rowCtx, song) }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
+                    }
                 }
             }
         }
