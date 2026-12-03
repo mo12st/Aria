@@ -120,8 +120,8 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
                     }
                     Text(tr("The launcher may take a few seconds to refresh.", "قد يستغرق المشغل بضع ثوان ليحدّث الأيقونة."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                ChoiceRow(tr("Language", "اللغة"), listOf(tr("System", "النظام"), "English", "العربية"), listOf("", "en", "ar").indexOf(s.language).coerceAtLeast(0)) {
-                    scope.launch { Prefs.setLanguage(listOf("", "en", "ar")[it]) }
+                ChoiceRow(tr("Language", "اللغة"), listOf(tr("System", "النظام"), "English", "العربية", "مصري"), listOf("", "en", "ar", "ar-EG").indexOf(s.language).coerceAtLeast(0)) {
+                    scope.launch { Prefs.setLanguage(listOf("", "en", "ar", "ar-EG")[it]) }
                 }
                 SwitchRow(tr("Round artwork corners", "زوايا دائرية للأغلفة"), null, s.roundArt) { scope.launch { Prefs.setRoundArt(it) } }
                 SwitchRow(tr("Artwork in lists", "الأغلفة في القوائم"), null, s.artInLists) { scope.launch { Prefs.setArtInLists(it) } }

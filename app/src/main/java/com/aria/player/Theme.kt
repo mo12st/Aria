@@ -11,8 +11,12 @@ import androidx.compose.ui.platform.LocalContext
 val Accents = listOf(0xFF9C7BFF, 0xFF4FC3F7, 0xFF66BB6A, 0xFFFF7043, 0xFFEC407A, 0xFFFFCA28).map { Color(it) }
 
 @Composable
-fun tr(en: String, ar: String): String =
-    if (LocalConfiguration.current.locales[0].language == "ar") ar else en
+fun tr(en: String, ar: String, eg: String? = null): String {
+    val l = LocalConfiguration.current.locales[0]
+    return if (l.language == "ar") {
+        if (l.country == "EG") (eg ?: Egyptian.map[en] ?: ar) else ar
+    } else en
+}
 
 @Composable
 fun AriaTheme(s: Settings, content: @Composable () -> Unit) {

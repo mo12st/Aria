@@ -167,7 +167,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 Column {
                     listOf(0, 10, 15, 30, 45, 60, 90).forEach { m ->
                         Text(
-                            if (m == 0) tr("Off", "إيقاف") else tr("$m minutes", "$m دقيقة"),
+                            if (m == 0) tr("Off", "إيقاف") else tr("$m minutes", "$m دقيقة", "$m دقيقة"),
                             Modifier.fillMaxWidth().clickable { Player.setSleep(m); dialog = "" }.padding(vertical = 12.dp),
                         )
                     }
@@ -178,7 +178,9 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
 }
 
 fun tr0(ctx: android.content.Context, en: String, ar: String) =
-    if (ctx.resources.configuration.locales[0].language == "ar") ar else en
+    ctx.resources.configuration.locales[0].let {
+        if (it.language == "ar") (if (it.country == "EG") (Egyptian.map[en] ?: ar) else ar) else en
+    }
 
 @Composable
 fun LyricsPane(
@@ -225,7 +227,7 @@ fun LyricsPane(
             )
         }
         item {
-            Text(tr("Lyrics: ${lyrics.source}", "الكلمات: ${lyrics.source}"), Modifier.padding(top = 24.dp),
+            Text(tr("Lyrics: ${lyrics.source}", "الكلمات: ${lyrics.source}", "الكلمات: ${lyrics.source}"), Modifier.padding(top = 24.dp),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

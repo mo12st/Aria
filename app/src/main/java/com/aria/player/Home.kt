@@ -130,7 +130,7 @@ fun HomeScreen(s: Settings, perm: Boolean, onSettings: () -> Unit, onOpenNow: ()
                             val e = artists[i]
                             ListItem(
                                 headlineContent = { Text(e.key, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                supportingContent = { Text(tr("${e.value.size} songs", "${e.value.size} أغنية")) },
+                                supportingContent = { Text(tr("${e.value.size} songs", "${e.value.size} أغنية", "${e.value.size} أغنية")) },
                                 leadingContent = { if (s.artInLists) Artwork(e.value.first(), Modifier.size(52.dp), 128, s.roundArt) },
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                                 modifier = Modifier.clickable { filterType = 2; filterValue = e.key },
