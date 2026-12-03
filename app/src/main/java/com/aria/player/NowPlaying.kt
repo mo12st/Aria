@@ -9,6 +9,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -68,6 +69,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
     val tintTarget by rememberArtColor(song, MaterialTheme.colorScheme.surfaceVariant)
     val tint by animateColorAsState(tintTarget, tween(700), label = "tint")
     val white = Color.White
+    fun chipBg(on: Boolean) = if (on) tint.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.10f)
     val dim = Color.White.copy(alpha = 0.65f)
 
     val view = LocalView.current
@@ -108,7 +110,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
         if (showPane) LivingBackground(song, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClose) { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(32.dp), tint = white) }
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(28.dp), tint = white) }
                 if (showPane) {
                     Artwork(song, Modifier.size(44.dp), 128, s.roundArt)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -118,11 +120,11 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     if (song != null) LikeButton(song.id, white)
                 } else {
                     Spacer(Modifier.weight(1f))
-                    Text(tr("Playing from your library", "قيد التشغيل من مكتبتك", "شغّال من مكتبتك"), color = dim, fontSize = 12.sp)
+                    Text(tr("Playing from your library", "قيد التشغيل من مكتبتك", "شغّال من مكتبتك").uppercase(), color = dim, fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                 }
                 Box {
-                    IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = white) }
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable { menu = true }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.MoreVert, null, tint = white) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem({ Text(tr("Add to playlist", "إضافة إلى قائمة", "ضيف لقائمة")) }, { menu = false; dialog = "playlist" }, leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, null) })
                         DropdownMenuItem({ Text(tr("Search lyrics online", "ابحث عن الكلمات", "دوّر على الكلمات")) }, { menu = false; dialog = "search" }, leadingIcon = { Icon(Icons.Rounded.Search, null) })
@@ -144,18 +146,20 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                         onPaste = { dialog = "paste" },
                     )
                 } else {
-                    Artwork(song, Modifier.fillMaxWidth().padding(vertical = 8.dp).aspectRatio(1f).shadow(28.dp, RoundedCornerShape(14.dp)), 900, s.roundArt)
+                    Artwork(song, Modifier.fillMaxWidth().padding(vertical = 8.dp).aspectRatio(1f).shadow(36.dp, RoundedCornerShape(24.dp), ambientColor = tint, spotColor = tint), 900, s.roundArt)
                 }
             }
             if (!showPane) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(song?.title ?: "", color = white, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(song?.artist ?: "", color = dim, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song?.title ?: "", color = white, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song?.artist ?: "", color = Color.White.copy(alpha = 0.7f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (song != null) LikeButton(song.id, white, 28)
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Color.White.copy(alpha = 0.09f)).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(30.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
             val dur = Player.durationMs.coerceAtLeast(1L)
             SeekBar(
                 value = (drag ?: pos.toFloat()).coerceIn(0f, dur.toFloat()), max = dur.toFloat(), color = white,
@@ -177,14 +181,16 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 IconPill(AI.Next, { Player.next() }, tint = white, box = 56.dp, size = 30.dp)
                 IconPill(if (Player.repeat == M3Player.REPEAT_MODE_ONE) AI.RepeatOne else AI.Repeat, { Player.cycleRepeat() }, tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim)
             }
+            }
+            Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                IconPill(AI.Lyrics, { showPane = !showPane }, tint = if (showPane) MaterialTheme.colorScheme.primary else dim)
+                IconPill(AI.Lyrics, { showPane = !showPane }, tint = if (showPane) MaterialTheme.colorScheme.primary else dim, bg = chipBg(showPane), box = 46.dp)
                 IconPill(AI.Translate, {
                     if (s.translateOn) scope.launch { Prefs.setTranslateOn(false) }
                     else if (s.translateAck) scope.launch { Prefs.setTranslateOn(true) } else askTranslate = true
-                }, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim)
-                IconPill(AI.AddList, { dialog = "playlist" }, tint = dim)
-                IconPill(AI.Moon, { dialog = "sleep" }, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim)
+                }, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.translateOn), box = 46.dp)
+                IconPill(AI.AddList, { dialog = "playlist" }, tint = dim, bg = chipBg(false), box = 46.dp)
+                IconPill(AI.Moon, { dialog = "sleep" }, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim, bg = chipBg(Player.sleepEndsAt > 0), box = 46.dp)
                 IconPill(AI.Eq, {
                     try {
                         ctx.startActivity(Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
@@ -194,7 +200,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     } catch (_: Exception) {
                         Toast.makeText(ctx, tr0(ctx, "No system equalizer found", "لا يوجد معادل صوت في النظام"), Toast.LENGTH_SHORT).show()
                     }
-                }, tint = dim)
+                }, tint = dim, bg = chipBg(false), box = 46.dp)
             }
         }
     }
