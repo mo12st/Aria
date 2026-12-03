@@ -81,11 +81,12 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
         value = true to r
     }
 
-    val transState by produceState<TransState>(TransState.Off, lyricsState, s.translateOn, s.translateLang) {
+    var transRetry by remember { mutableIntStateOf(0) }
+    val transState by produceState<TransState>(TransState.Off, lyricsState, s.translateOn, s.translateLang, transRetry) {
         val l = lyricsState.second
         if (!s.translateOn || l == null || song == null) { value = TransState.Off; return@produceState }
-        value = TransState.Loading
-        value = withContext(Dispatchers.IO) { Translator.get(ctx, song, l, s.translateLang) }
+        value = TransState.Working(0, 0, 0)
+        value = withContext(Dispatchers.IO) { Translator.get(ctx, song, l, s.translateLang) { st -> value = st } }
     }
     var askTranslate by remember { mutableStateOf(false) }
 
@@ -131,7 +132,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (showPane) {
                     LyricsPane(
-                        s, lyricsState.first, lyricsState.second, posState, transState,
+                        s, lyricsState.first, lyricsState.second, posState, transState, { transRetry++ },
                         onSeek = { Player.seekTo(it) },
                         onSearch = { dialog = "search" },
                         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -249,7 +250,7 @@ fun tr0(ctx: android.content.Context, en: String, ar: String) =
 
 @Composable
 fun LyricsPane(
-    s: Settings, done: Boolean, lyrics: Lyrics?, posState: MutableLongState, trans: TransState,
+    s: Settings, done: Boolean, lyrics: Lyrics?, posState: MutableLongState, trans: TransState, onRetry: () -> Unit,
     onSeek: (Long) -> Unit, onSearch: () -> Unit, onImport: () -> Unit, onPaste: () -> Unit,
 ) {
     if (!done) { CircularProgressIndicator(color = Color.White); return }
@@ -280,7 +281,7 @@ fun LyricsPane(
     }
     val size = s.lyricsSize + 10
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 40.dp, bottom = 240.dp)) {
+        LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 56.dp, bottom = 240.dp)) {
             itemsIndexed(lyrics.lines) { i, line ->
                 val dist = if (active < 0) 0 else Math.abs(i - active)
                 LyricLineItem(
@@ -290,15 +291,37 @@ fun LyricsPane(
             }
             item {
                 when (trans) {
-                    is TransState.Loading -> Text(tr("Translating…", "جارٍ الترجمة…", "بترجم…"), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
                     is TransState.Ready -> Text(tr("Machine translation (${trans.engine}). May be inaccurate.", "ترجمة آلية (${trans.engine}). قد تكون غير دقيقة.", "ترجمة آلية (${trans.engine}). ممكن تبقى مش دقيقة."), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
                     is TransState.Same -> Text(tr("The lyrics are already in the target language.", "الكلمات بنفس لغة الترجمة.", "الكلمات أصلا بنفس لغة الترجمة."), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
-                    is TransState.Error -> Text(tr("Translation failed: ${trans.msg}. Needs internet once to download the model.", "فشلت الترجمة: ${trans.msg}. تحتاج إنترنت مرة واحدة لتنزيل النموذج.", "الترجمة فشلت: ${trans.msg}. محتاج إنترنت مرة واحدة لتنزيل النموذج."), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
                     else -> {}
                 }
                 Text(tr("Lyrics: ${lyrics.source}", "الكلمات: ${lyrics.source}", "الكلمات: ${lyrics.source}"), Modifier.padding(top = 24.dp),
                     fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
             }
+        }
+        val lang = Translator.targets.firstOrNull { it.first == s.translateLang }?.second ?: s.translateLang
+        val msg: String? = when (trans) {
+            is TransState.Working -> when (trans.stage) {
+                1 -> tr("Downloading the translation model ($lang, about 30 MB)…", "جارٍ تنزيل نموذج الترجمة ($lang، حوالي 30 ميغابايت)…", "بنزّل نموذج الترجمة ($lang، حوالي 30 ميجا)…")
+                2 -> tr("Translating ${trans.done}/${trans.total}…", "جارٍ الترجمة ${trans.done}/${trans.total}…", "بترجم ${trans.done}/${trans.total}…")
+                else -> tr("Detecting the language…", "جارٍ تحديد لغة الكلمات…", "بحدد لغة الكلمات…")
+            }
+            is TransState.Error -> when (trans.kind) {
+                1 -> tr("Couldn't download the translation model. Check your internet connection and try again.", "تعذّر تنزيل نموذج الترجمة. تحقق من الإنترنت وحاول مرة أخرى.", "معرفتش أنزّل نموذج الترجمة. اتأكد من النت وجرّب تاني.")
+                2 -> tr("This language isn't supported for translation (${trans.msg}).", "هذه اللغة غير مدعومة للترجمة (${trans.msg}).", "اللغة دي مش مدعومة للترجمة (${trans.msg}).")
+                3 -> tr("Couldn't detect the language of these lyrics.", "تعذّر تحديد لغة هذه الكلمات.", "معرفتش أحدد لغة الكلمات دي.")
+                else -> tr("Translation failed: ${trans.msg}", "فشلت الترجمة: ${trans.msg}", "الترجمة فشلت: ${trans.msg}")
+            }
+            is TransState.Same -> tr("These lyrics are already in $lang.", "الكلمات بنفس اللغة ($lang).", "الكلمات أصلا بـ $lang.")
+            else -> null
+        }
+        if (msg != null) Row(
+            Modifier.align(Alignment.TopCenter).padding(top = 6.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (trans is TransState.Working) { CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
+            Text(msg, Modifier.weight(1f, fill = false), color = Color.White, fontSize = 12.sp)
+            if (trans is TransState.Error) TextButton(onRetry, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(tr("Retry", "إعادة", "جرّب تاني"), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp) }
         }
     }
 }

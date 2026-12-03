@@ -88,6 +88,10 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
     val quick = (if (recent.isNotEmpty()) recent else newest).take(8)
     var chip by remember { mutableIntStateOf(0) }
 
+    val sortNames = listOf(
+                tr("Recently added", "المضاف حديثا", "اللي اتضاف جديد"), tr("A to Z", "من أ إلى ي", "من أ لـ ي"), tr("Z to A", "من ي إلى أ", "من ي لـ أ"),
+                tr("Most played", "الأكثر استماعا", "أكتر حاجة بتسمعها"), tr("Artist", "الفنان", "الفنان"), tr("Duration", "المدة", "المدة"), tr("Album", "الألبوم", "الألبوم"),
+            )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent)))) {
@@ -163,10 +167,6 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
             item { Box(Modifier.heightIn(max = 600.dp)) { PlaylistsPane(s) { onOpen(Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it)) } } }
         }
         if (chip != 2) {
-            val sortNames = listOf(
-                tr("Recently added", "المضاف حديثا", "اللي اتضاف جديد"), tr("A to Z", "من أ إلى ي", "من أ لـ ي"), tr("Z to A", "من ي إلى أ", "من ي لـ أ"),
-                tr("Most played", "الأكثر استماعا", "أكتر حاجة بتسمعها"), tr("Artist", "الفنان", "الفنان"), tr("Duration", "المدة", "المدة"), tr("Album", "الألبوم", "الألبوم"),
-            )
             val sortedAll = remember(all, s.homeSort, ver) {
                 when (s.homeSort) {
                     1 -> all.sortedBy { it.title.lowercase() }

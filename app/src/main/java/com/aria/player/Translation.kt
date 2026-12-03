@@ -5,6 +5,8 @@ import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.TranslateRemoteModel
+import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
 import org.json.JSONArray
@@ -18,7 +20,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 interface TranslationProvider {
     val name: String
     /** Returns one translated string per input line, or null if source and target are the same language. */
-    suspend fun translate(lines: List<String>, targetTag: String): List<String>?
+    suspend fun translate(lines: List<String>, targetTag: String, report: (TransState) -> Unit): List<String>?
 }
 
 private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { c ->
@@ -26,30 +28,56 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { c ->
     addOnFailureListener { c.resumeWithException(it) }
 }
 
+class TransException(val kind: Int, msg: String) : Exception(msg)
+
 /** On-device translation with Google ML Kit. Models (about 30 MB per language) download once, then work offline. */
 object MlKitProvider : TranslationProvider {
     override val name = "ML Kit (on-device)"
 
-    override suspend fun translate(lines: List<String>, targetTag: String): List<String>? {
-        val sample = lines.filter { it.isNotBlank() }.take(14).joinToString(". ")
-        val tag = LanguageIdentification.getClient().identifyLanguage(sample).await()
-        if (tag == "und") throw IllegalStateException("Could not detect the language")
-        val src = TranslateLanguage.fromLanguageTag(tag) ?: throw IllegalStateException("Unsupported source language: $tag")
-        val dst = TranslateLanguage.fromLanguageTag(targetTag) ?: throw IllegalStateException("Unsupported target language")
+    private suspend fun detect(lines: List<String>): String {
+        val text = lines.filter { it.isNotBlank() }.joinToString("\n").take(900)
+        if (text.isBlank()) throw TransException(3, "No text")
+        val list = LanguageIdentification.getClient().identifyPossibleLanguages(text, 0.25f).await()
+        val best = list.firstOrNull { it.languageTag != "und" } ?: throw TransException(3, "Could not detect the language")
+        return best.languageTag
+    }
+
+    private suspend fun hasModel(code: String): Boolean =
+        try { RemoteModelManager.getInstance().isModelDownloaded(TranslateRemoteModel.Builder(code).build()).await() } catch (_: Exception) { false }
+
+    override suspend fun translate(lines: List<String>, targetTag: String, report: (TransState) -> Unit): List<String>? {
+        report(TransState.Working(0, 0, 0))
+        val tag = detect(lines)
+        val src = TranslateLanguage.fromLanguageTag(tag) ?: throw TransException(2, tag)
+        val dst = TranslateLanguage.fromLanguageTag(targetTag) ?: throw TransException(2, targetTag)
         if (src == dst) return null
         val tr = Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(dst).build())
         try {
-            tr.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
-            return lines.map { if (it.isBlank()) "" else tr.translate(it).await() }
+            if (!hasModel(src) || !hasModel(dst)) report(TransState.Working(1, 0, 0))
+            try {
+                tr.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
+            } catch (e: Exception) {
+                throw TransException(1, e.message ?: "download failed")
+            }
+            val out = ArrayList<String>(lines.size)
+            val total = lines.count { it.isNotBlank() }
+            var done = 0
+            for (l in lines) {
+                if (l.isBlank()) { out.add(""); continue }
+                out.add(tr.translate(l).await())
+                done++
+                if (done % 4 == 0) report(TransState.Working(2, done, total))
+            }
+            return out
         } finally { tr.close() }
     }
 }
 
 sealed class TransState {
     object Off : TransState()
-    object Loading : TransState()
+    class Working(val stage: Int, val done: Int, val total: Int) : TransState() // 0 detecting, 1 downloading model, 2 translating
     object Same : TransState()
-    class Error(val msg: String) : TransState()
+    class Error(val kind: Int, val msg: String) : TransState() // 1 model download, 2 unsupported language, 3 language not detected, 0 other
     class Ready(val lines: List<String>, val engine: String) : TransState()
 }
 
@@ -63,7 +91,7 @@ object Translator {
 
     private fun file(ctx: Context, s: Song, tag: String) = File(File(ctx.filesDir, "translations").apply { mkdirs() }, "${s.id}_$tag.json")
 
-    suspend fun get(ctx: Context, s: Song, lyrics: Lyrics, tag: String): TransState {
+    suspend fun get(ctx: Context, s: Song, lyrics: Lyrics, tag: String, report: (TransState) -> Unit): TransState {
         val texts = lyrics.lines.map { it.text }
         val hash = texts.joinToString("\n").hashCode()
         val f = file(ctx, s, tag)
@@ -77,11 +105,15 @@ object Translator {
             }
         } catch (_: Exception) {}
         return try {
-            val out = provider.translate(texts, tag) ?: return TransState.Same
+            val out = provider.translate(texts, tag, report) ?: return TransState.Same
             f.writeText(JSONObject().put("hash", hash).put("provider", provider.name).put("lines", JSONArray(out)).toString())
             TransState.Ready(out, provider.name)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: TransException) {
+            TransState.Error(e.kind, e.message ?: "")
         } catch (e: Exception) {
-            TransState.Error(e.message ?: "Translation failed")
+            TransState.Error(0, e.message ?: "Translation failed")
         }
     }
 }
