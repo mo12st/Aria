@@ -112,7 +112,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint, Color(0xFF0B0B0F))))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color(0xFF0A0C12), 0.35f), Color(0xFF0A0C12))))) {
         if (showPane) LivingBackground(song, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +146,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 // Ambient artwork glow behind both the artwork and the lyrics pane (dimmer under lyrics).
-                Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { alpha = if (showPane) 0.2f else 0.45f; scaleX = 1.08f; scaleY = 1.08f }.blur(64.dp), 256, s.roundArt)
+                if (showPane) Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { alpha = 0.2f; scaleX = 1.08f; scaleY = 1.08f }.blur(64.dp), 256, s.roundArt)
                 if (showPane) {
                     LyricsPane(
                         s, lyricsState.first, lyricsState.second, posState, transState, { transRetry++ },
@@ -157,17 +157,17 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     )
                 } else {
                     Crossfade(song?.id, animationSpec = tween(500), label = "artFade") {
-                        Artwork(song, Modifier.fillMaxWidth().padding(vertical = 8.dp).aspectRatio(1f).shadow(36.dp, RoundedCornerShape(24.dp), ambientColor = tint, spotColor = tint), 900, s.roundArt)
+                        Artwork(song, Modifier.fillMaxWidth(0.8f).aspectRatio(1f).shadow(24.dp, RoundedCornerShape(20.dp), ambientColor = tint, spotColor = tint), 900, s.roundArt)
                     }
                 }
             }
             if (!showPane) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(song?.title ?: "", color = white, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(song?.artist ?: "", color = Color.White.copy(alpha = 0.7f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song?.title ?: "", color = white, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song?.artist ?: "", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (song != null) LikeButton(song.id, white, 28)
+                    if (song != null) LikeButton(song.id, white, 24)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -183,27 +183,27 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 Text(fmt(Player.durationMs), color = dim, fontSize = 12.sp)
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconPill(AI.Shuffle, { Player.toggleShuffle() }, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else dim)
-                IconPill(AI.Prev, { Player.previous() }, tint = white, box = 56.dp, size = 30.dp)
+                IconPill(AI.Prev, { Player.previous() }, tint = white, box = 48.dp, size = 26.dp)
                 Box(
-                    Modifier.size(76.dp).shadow(18.dp, CircleShape, ambientColor = white, spotColor = MaterialTheme.colorScheme.primary).clip(CircleShape).background(white).pressable { Player.toggle() },
+                    Modifier.size(62.dp).clip(CircleShape).background(white).pressable { Player.toggle() },
                     contentAlignment = Alignment.Center,
-                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = Color.Black, size = 34.dp) }
-                IconPill(AI.Next, { Player.next() }, tint = white, box = 56.dp, size = 30.dp)
+                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = Color.Black, size = 28.dp) }
+                IconPill(AI.Next, { Player.next() }, tint = white, box = 48.dp, size = 26.dp)
                 IconPill(if (Player.repeat == M3Player.REPEAT_MODE_ONE) AI.RepeatOne else AI.Repeat, { Player.cycleRepeat() }, tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim)
             }
             }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                IconPill(AI.Lyrics, { showPane = !showPane }, tint = if (showPane) MaterialTheme.colorScheme.primary else dim, bg = chipBg(showPane), box = 46.dp)
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                IconPill(AI.Lyrics, { showPane = !showPane }, tint = if (showPane) MaterialTheme.colorScheme.primary else dim, bg = chipBg(showPane), box = 40.dp)
                 IconPill(AI.Translate, {
                     if (s.translateOn) scope.launch { Prefs.setTranslateOn(false) }
                     else if (s.translateAck) scope.launch { Prefs.setTranslateOn(true) } else askTranslate = true
-                }, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.translateOn), box = 46.dp)
-                IconPill(AI.AddList, { dialog = "playlist" }, tint = dim, bg = chipBg(false), box = 46.dp)
-                IconPill(AI.Moon, { dialog = "sleep" }, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim, bg = chipBg(Player.sleepEndsAt > 0), box = 46.dp)
-                IconPill(AI.Eq, { scope.launch { Prefs.setEqOn(!s.eqOn) } }, tint = if (s.eqOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.eqOn), box = 46.dp)
+                }, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.translateOn), box = 40.dp)
+                IconPill(AI.AddList, { dialog = "playlist" }, tint = dim, bg = chipBg(false), box = 40.dp)
+                IconPill(AI.Moon, { dialog = "sleep" }, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim, bg = chipBg(Player.sleepEndsAt > 0), box = 40.dp)
+                IconPill(AI.Eq, { scope.launch { Prefs.setEqOn(!s.eqOn) } }, tint = if (s.eqOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.eqOn), box = 40.dp)
             }
         }
     }

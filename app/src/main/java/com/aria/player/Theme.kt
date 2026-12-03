@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 
-val Accents = listOf(0xFFF5C518, 0xFF9C7BFF, 0xFF4FC3F7, 0xFF66BB6A, 0xFFFF7043, 0xFFEC407A, 0xFFFFCA28).map { Color(it) }
+val Accents = listOf(0xFF8A93FF, 0xFF3DDBB0, 0xFFFF7A6B, 0xFF4FC3F7, 0xFF66BB6A, 0xFFEC407A, 0xFFF5C518).map { Color(it) }
 
 @Composable
 fun tr(en: String, ar: String, eg: String? = null): String {
@@ -27,12 +27,12 @@ private fun legacyScheme(s: Settings, dark: Boolean, amoled: Boolean): ColorSche
         if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
     } else if (dark) {
         darkColorScheme(
-            primary = a, onPrimary = Color(0xFF14121C), secondary = a, tertiary = a,
-            background = Color(0xFF0B0B0F), surface = Color(0xFF16161D), surfaceVariant = Color(0xFF23232C),
-            onBackground = Color(0xFFF4F2FA), onSurface = Color(0xFFF4F2FA), onSurfaceVariant = Color(0xFFA9A7B5),
+            primary = a, onPrimary = Color(0xFF0A0C14), secondary = a, tertiary = a,
+            background = Color(0xFF0A0C12), surface = Color(0xFF141824), surfaceVariant = Color(0xFF1E2433),
+            onBackground = Color(0xFFF1F3FA), onSurface = Color(0xFFF1F3FA), onSurfaceVariant = Color(0xFF9AA2B8),
         )
     } else {
-        val la = if (s.accent == 0) Color(0xFFFA2D48) else a
+        val la = if (s.accent == 0) Color(0xFF5B63F5) else a
         lightColorScheme(
             primary = la, onPrimary = Color.White, secondary = la, tertiary = la,
             background = Color.White, surface = Color(0xFFF7F7FA), surfaceVariant = Color(0xFFF0F0F5),
@@ -57,9 +57,9 @@ fun resolveLook(s: Settings, id: String = s.look): Look {
             val prim = androidx.compose.ui.graphics.lerp(c, Color.White, 0.6f)
             Look(id, "Album color", "لون الألبوم", "لون الألبوم",
                 darkColorScheme(primary = prim, onPrimary = Color(0xFF101014), secondary = prim, tertiary = prim,
-                    background = Color(0xFF0B0B0F), surface = Color(0x26FFFFFF), surfaceVariant = Color(0x2EFFFFFF),
+                    background = Color(0xFF0A0C12), surface = Color(0x26FFFFFF), surfaceVariant = Color(0x2EFFFFFF),
                     onBackground = Color(0xFFF6F4FB), onSurface = Color(0xFFF6F4FB), onSurfaceVariant = Color(0xFFC4C1D0)),
-                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c, androidx.compose.ui.graphics.lerp(c, Color(0xFF0B0B0F), 0.7f), Color(0xFF0B0B0F))),
+                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c, androidx.compose.ui.graphics.lerp(c, Color(0xFF0A0C12), 0.7f), Color(0xFF0A0C12))),
                 Color(0x66000000), Shapes())
         }
         else -> staticLook(id) ?: resolveLook(s, "streamline")

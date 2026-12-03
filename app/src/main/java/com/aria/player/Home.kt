@@ -484,10 +484,10 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
     var pos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(song.id) { while (true) { pos = Player.position(); kotlinx.coroutines.delay(500) } }
     val dur = Player.durationMs.coerceAtLeast(1L)
-    val shape = RoundedCornerShape(16.dp)
-    val deep = androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.45f)
+    val shape = RoundedCornerShape(14.dp)
+    val deep = androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.6f)
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).shadow(10.dp, shape).clip(shape)
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).shadow(4.dp, shape).clip(shape)
             .background(Brush.horizontalGradient(listOf(tint, deep))).clickable(onClick = onOpen)
             .pointerInput(song.id) {
                 var dx = 0f
@@ -496,19 +496,19 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
                 }) { _, d -> dx += d }
             }
     ) {
-        Row(Modifier.padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(song, Modifier.size(48.dp).shadow(6.dp, RoundedCornerShape(10.dp)), 128, s.roundArt)
+        Row(Modifier.padding(start = 6.dp, end = 4.dp, top = 5.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(song, Modifier.size(38.dp), 128, s.roundArt)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Color.White.copy(alpha = 0.72f))
+                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = Color.White.copy(alpha = 0.72f))
             }
-            LikeButton(song.id, Color.White, 22)
-            Box(Modifier.padding(horizontal = 4.dp).size(40.dp).clip(CircleShape).background(Color.White).clickable { Player.toggle() }, contentAlignment = Alignment.Center) {
-                AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = Color(0xFF101014), size = 22.dp)
+            LikeButton(song.id, Color.White, 20)
+            Box(Modifier.padding(horizontal = 2.dp).size(32.dp).clip(CircleShape).background(Color.White).clickable { Player.toggle() }, contentAlignment = Alignment.Center) {
+                AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = Color(0xFF101014), size = 18.dp)
             }
-            IconPill(AI.Next, { Player.next() }, tint = Color.White, size = 22.dp)
+            IconPill(AI.Next, { Player.next() }, tint = Color.White, size = 20.dp, box = 36.dp)
         }
-        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 5.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f))) {
+        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 3.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f))) {
             Box(Modifier.fillMaxWidth((pos.toFloat() / dur).coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
         }
     }
