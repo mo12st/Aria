@@ -57,7 +57,7 @@ data class Settings(
     val spatialOn: Boolean = false,
     val spatialWidth: Int = 40,
     val fxPreset: Int = 0,
-    val npStyle: Int = 0,
+    val npStyle: Int = 3,
 )
 
 object Prefs {

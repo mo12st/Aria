@@ -484,7 +484,7 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
     var pos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(song.id) { while (true) { pos = Player.position(); kotlinx.coroutines.delay(500) } }
     val dur = Player.durationMs.coerceAtLeast(1L)
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(10.dp)
     val deep = androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.6f)
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).shadow(4.dp, shape).clip(shape)

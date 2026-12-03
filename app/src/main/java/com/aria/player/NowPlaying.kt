@@ -112,7 +112,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color(0xFF0A0C12), 0.35f), Color(0xFF0A0C12))))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(if (s.npStyle == 3) listOf(androidx.compose.ui.graphics.lerp(tint, Color(0xFF0A0C12), 0.1f), androidx.compose.ui.graphics.lerp(tint, Color(0xFF0A0C12), 0.75f), Color(0xFF0A0C12)) else listOf(androidx.compose.ui.graphics.lerp(tint, Color(0xFF0A0C12), 0.35f), Color(0xFF0A0C12))))) {
         if (showPane) LivingBackground(song, Modifier.fillMaxSize())
         if (!showPane && s.npStyle == 1) Box(Modifier.fillMaxWidth().aspectRatio(0.86f)) {
             Crossfade(song?.id, animationSpec = tween(500), label = "posterFade") { Artwork(song, Modifier.fillMaxSize(), 900, false) }
@@ -169,14 +169,14 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                             Box(Modifier.fillMaxSize(0.30f).clip(CircleShape).background(Color(0xFF05060A)), contentAlignment = Alignment.Center) { Box(Modifier.fillMaxSize(0.28f).clip(CircleShape).background(MaterialTheme.colorScheme.primary)) }
                         }
                     } else Crossfade(song?.id, animationSpec = tween(500), label = "artFade") {
-                        Artwork(song, Modifier.fillMaxWidth(0.8f).aspectRatio(1f).shadow(24.dp, RoundedCornerShape(20.dp), ambientColor = tint, spotColor = tint), 900, s.roundArt)
+                        Artwork(song, Modifier.fillMaxWidth(if (s.npStyle == 3) 1f else 0.8f).aspectRatio(1f).shadow(if (s.npStyle == 3) 32.dp else 24.dp, RoundedCornerShape(if (s.npStyle == 3) 10.dp else 20.dp), ambientColor = Color.Black, spotColor = Color.Black), 900, s.roundArt || s.npStyle == 3)
                     }
                 }
             }
             if (!showPane) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), horizontalAlignment = if (s.npStyle == 2) Alignment.CenterHorizontally else Alignment.Start) {
-                        Text(song?.title ?: "", color = white, fontSize = if (s.npStyle == 1) 32.sp else 22.sp, fontWeight = if (s.npStyle == 1) FontWeight.ExtraBold else FontWeight.Bold, textAlign = if (s.npStyle == 2) TextAlign.Center else TextAlign.Start, letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song?.title ?: "", color = white, fontSize = if (s.npStyle == 1) 32.sp else if (s.npStyle == 3) 26.sp else 22.sp, fontWeight = if (s.npStyle == 1 || s.npStyle == 3) FontWeight.ExtraBold else FontWeight.Bold, textAlign = if (s.npStyle == 2) TextAlign.Center else TextAlign.Start, letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(song?.artist ?: "", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (song != null) LikeButton(song.id, white, 24)
@@ -199,9 +199,9 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 IconPill(AI.Shuffle, { Player.toggleShuffle() }, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else dim)
                 IconPill(AI.Prev, { Player.previous() }, tint = white, box = 48.dp, size = 26.dp)
                 Box(
-                    Modifier.size(if (s.npStyle == 1) 72.dp else 62.dp).clip(if (s.npStyle == 1) RoundedCornerShape(24.dp) else CircleShape).background(if (s.npStyle == 0) white else MaterialTheme.colorScheme.primary).pressable { Player.toggle() },
+                    Modifier.size(if (s.npStyle == 1) 72.dp else if (s.npStyle == 3) 68.dp else 62.dp).clip(if (s.npStyle == 1) RoundedCornerShape(24.dp) else CircleShape).background(if (s.npStyle == 0 || s.npStyle == 3) white else MaterialTheme.colorScheme.primary).pressable { Player.toggle() },
                     contentAlignment = Alignment.Center,
-                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = if (s.npStyle == 0) Color.Black else MaterialTheme.colorScheme.onPrimary, size = 28.dp) }
+                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = if (s.npStyle == 0 || s.npStyle == 3) Color.Black else MaterialTheme.colorScheme.onPrimary, size = 28.dp) }
                 IconPill(AI.Next, { Player.next() }, tint = white, box = 48.dp, size = 26.dp)
                 IconPill(if (Player.repeat == M3Player.REPEAT_MODE_ONE) AI.RepeatOne else AI.Repeat, { Player.cycleRepeat() }, tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim)
             }

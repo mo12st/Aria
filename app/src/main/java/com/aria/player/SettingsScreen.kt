@@ -137,7 +137,7 @@ item { SectionCard(q, tr("Appearance", "المظهر"), AI.Moon, "look theme dar
                     items(LOOK_IDS.size) { i -> LookCard(s, LOOK_IDS[i]) { scope.launch { Prefs.setLook(LOOK_IDS[i]) } } }
                 }
                 Spacer(Modifier.height(8.dp))
-                ChoiceRow(AI.Play, tr("Player layout", "تخطيط المشغّل", "شكل المشغّل"), listOf(tr("Classic", "كلاسيكي", "كلاسيك"), tr("Poster", "بوستر", "بوستر"), tr("Vinyl", "أسطوانة", "اسطوانة")), s.npStyle.coerceIn(0, 2)) { scope.launch { Prefs.setNpStyle(it) } }
+                ChoiceRow(AI.Play, tr("Player layout", "تخطيط المشغّل", "شكل المشغّل"), listOf(tr("Classic", "كلاسيكي", "كلاسيك"), tr("Poster", "بوستر", "بوستر"), tr("Vinyl", "أسطوانة", "اسطوانة"), tr("Cover", "غلاف", "غلاف")), s.npStyle.coerceIn(0, 3)) { scope.launch { Prefs.setNpStyle(it) } }
                 if (s.look == "streamline") {
                     ChoiceRow(AI.Moon, tr("Mode", "الوضع", "الوضع"), listOf(tr("System", "النظام"), tr("Light", "فاتح"), tr("Dark", "داكن")), s.themeMode) { scope.launch { Prefs.setTheme(it) } }
                     SwitchRow(AI.Moon, tr("AMOLED black", "أسود AMOLED"), tr("Pure black background in dark theme", "خلفية سوداء تماما في السمة الداكنة"), s.amoled) { scope.launch { Prefs.setAmoled(it) } }
