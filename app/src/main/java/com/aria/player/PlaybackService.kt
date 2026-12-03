@@ -43,7 +43,7 @@ class PlaybackService : MediaSessionService() {
                 DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(SpatialFx.processor))
+                    .setAudioProcessors(arrayOf(SpatialFx.processor, PresetFx.processor))
                     .build()
         }
         player = ExoPlayer.Builder(this, rf)
@@ -65,7 +65,7 @@ class PlaybackService : MediaSessionService() {
                 player.skipSilenceEnabled = s.skipSilence
                 player.setHandleAudioBecomingNoisy(s.pauseOnUnplug)
                 bassLevel = s.bass; virtLevel = s.virtualizer; cur = s
-                SpatialFx.apply(s.spatialOn, s.spatialWidth)
+                SpatialFx.apply(s.spatialOn, s.spatialWidth); PresetFx.apply(s.fxPreset)
                 applyFx()
             }
         }

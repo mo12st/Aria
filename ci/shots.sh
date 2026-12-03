@@ -44,7 +44,7 @@ shot 05_liked --ez aria_open_dummy true --es aria_open liked
 shot 06_playlist --es aria_open playlist
 shot 07_settings --ei aria_tab 3
 shot 12_now_cat --ez aria_play true --ez aria_now true --ez aria_lyrics false --es aria_plugins dancing-cat,rainbow-trail
-shot 13_settings2 --ei aria_tab 3 --ez aria_eq true --ez aria_ambient true --ez aria_spatial true
+shot 13_settings2 --ei aria_tab 3 --ez aria_eq true --ez aria_ambient true --ez aria_spatial true --ei aria_preset 3
 adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/13_settings2.png
 adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/14_settings3.png
 adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/15_settings4.png
