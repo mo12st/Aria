@@ -343,24 +343,29 @@ fun SearchTab(s: Settings) {
         if (q.isBlank()) emptyList() else Library.songs.filter { it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true) }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Text(tr("Search", "بحث", "بحث"), Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+        Text(tr("Search", "بحث", "بحث"), Modifier.padding(start = Space.margin, top = Space.xl, bottom = Space.m), style = MaterialTheme.typography.displayMedium)
         OutlinedTextField(
             q, { q = it }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             placeholder = { Text(tr("Songs, artists, albums", "أغاني، فنانون، ألبومات", "أغاني، فنانين، ألبومات")) },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(Radius.feature),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = Color.Transparent, focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                unfocusedContainerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f), focusedContainerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f),
+            ),
         )
         Spacer(Modifier.height(8.dp))
         if (q.isBlank()) {
             val albums = remember(Library.songs) { Library.songs.groupBy { it.album }.entries.toList().take(40) }
-            LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(Space.margin), horizontalArrangement = Arrangement.spacedBy(Space.l), verticalArrangement = Arrangement.spacedBy(Space.l)) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { Text(tr("Browse albums", "تصفح الألبومات", "تصفح الألبومات").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(albums.size) { i ->
                     val e = albums[i]
-                    val g = Mixes.gradients[i % 6]
-                    Box(Modifier.height(96.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(g.first, g.second)))
-                        .clickable { Player.play(e.value, 0) }) {
-                        Text(e.key, Modifier.padding(12.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 2)
-                        Artwork(e.value.first(), Modifier.align(Alignment.BottomEnd).padding(6.dp).size(48.dp), 128, true)
+                    Column(Modifier.clip(RoundedCornerShape(Radius.feature)).clickable { Player.play(e.value, 0) }) {
+                        Artwork(e.value.first(), Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Radius.feature)), 400, false)
+                        Spacer(Modifier.height(Space.s))
+                        Text(e.key, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(e.value.first().artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
