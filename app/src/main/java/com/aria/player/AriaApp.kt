@@ -10,5 +10,6 @@ class AriaApp : Application() {
         Playlists.init(this)
         Library.init(this)
         Player.init(this)
+        GeminiProvider.init(this)
     }
 }

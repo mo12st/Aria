@@ -88,6 +88,23 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
     var askOnline by remember { mutableStateOf(false) }
+    var askGemini by remember { mutableStateOf(false) }
+    if (askGemini) {
+        var keyText by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { askGemini = false },
+            title = { Text(tr("Natural translation with Gemini", "ترجمة طبيعية بـ Gemini", "ترجمة طبيعية بـ Gemini")) },
+            text = { Column {
+                Text(tr(
+                    "This engine reads the whole song and translates by meaning, idioms and metaphors included, so it reads like natural native text. It needs a free API key from Google AI Studio (aistudio.google.com/apikey). Only the lyric text is sent to Google, never audio or file names. The key stays on this phone. Free-tier limits apply.",
+                    "يقرأ هذا المحرك الأغنية كاملة ويترجم بالمعنى مع الأمثال والمجاز، فتبدو الترجمة طبيعية. يحتاج مفتاح API مجاني من Google AI Studio (aistudio.google.com/apikey). يُرسل نص الكلمات فقط إلى Google دون الصوت أو أسماء الملفات. يبقى المفتاح على هذا الهاتف. تنطبق حدود الباقة المجانية.",
+                    "المحرك ده بيقرا الأغنية كلها وبيترجم بالمعنى بما فيه التعبيرات والمجاز، فالترجمة بتطلع طبيعية. محتاج مفتاح API مجاني من Google AI Studio (aistudio.google.com/apikey). نص الكلمات بس بيتبعت لـ Google، مش الصوت ولا أسماء الملفات. المفتاح بيفضل على الموبايل. حدود الباقة المجانية بتنطبق."))
+                OutlinedTextField(keyText, { keyText = it }, Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true, label = { Text("API key") })
+            } },
+            confirmButton = { TextButton({ if (keyText.isNotBlank()) { GeminiProvider.setKey(keyText); askGemini = false; scope.launch { Prefs.setTranslateProvider(2) } } }) { Text(tr("Save and use", "حفظ واستخدام", "احفظ واستخدم")) } },
+            dismissButton = { TextButton({ askGemini = false }) { Text(tr("Cancel", "إلغاء", "إلغاء")) } },
+        )
+    }
     if (askOnline) AlertDialog(
         onDismissRequest = { askOnline = false },
         title = { Text(tr("Use the online translator?", "استخدام المترجم عبر الإنترنت؟", "تستخدم المترجم أونلاين؟")) },
@@ -168,8 +185,9 @@ item { SectionCard(q, tr("Lyrics", "الكلمات"), AI.Lyrics, "lyrics transla
                 SwitchRow(AI.Lyrics, tr("Highlight current line", "تمييز السطر الحالي"), tr("Follows the song when the lyrics have timestamps", "يتبع الأغنية عند وجود توقيت"), s.lyricsSync) { scope.launch { Prefs.setLyricsSync(it) } }
                 SwitchRow(AI.Search, tr("Find lyrics online automatically", "البحث عن الكلمات تلقائيا"), tr("Uses LRCLIB when none are found locally. Results are saved for offline use.", "يستخدم LRCLIB عند عدم وجودها محليا. تُحفظ النتائج للاستخدام دون إنترنت."), s.lyricsAuto) { scope.launch { Prefs.setLyricsAuto(it) } }
                 SwitchRow(AI.Translate, tr("Translate lyrics", "ترجمة الكلمات", "ترجمة الكلمات"), tr("Machine translation shown under each line (engine below). Also a button in the player.", "ترجمة آلية على جهازك (ML Kit) تظهر تحت كل سطر. وهناك زر في المشغل.", "ترجمة آلية على موبايلك (ML Kit) تحت كل سطر. وفيه زرار في المشغل."), s.translateOn) { scope.launch { Prefs.setTranslateAck(true); Prefs.setTranslateOn(it) } }
-                ChoiceRow(AI.Translate, tr("Translation engine", "محرك الترجمة", "محرك الترجمة"), listOf("ML Kit (" + tr("offline", "دون إنترنت", "أوفلاين") + ")", "MyMemory (" + tr("online", "عبر الإنترنت", "أونلاين") + ")"), s.translateProvider) { i ->
-                    if (i == 1 && !s.translateOnlineAck) askOnline = true else scope.launch { Prefs.setTranslateProvider(i) }
+                ChoiceRow(AI.Translate, tr("Translation engine", "محرك الترجمة", "محرك الترجمة"), listOf("ML Kit (" + tr("offline", "دون إنترنت", "أوفلاين") + ")", "MyMemory (" + tr("online", "عبر الإنترنت", "أونلاين") + ")", tr("Gemini AI (meaning-based)", "Gemini AI (بالمعنى)", "Gemini AI (بالمعنى)")), s.translateProvider) { i ->
+                    if (i == 2 && !GeminiProvider.hasKey()) askGemini = true
+                    else if (i == 1 && !s.translateOnlineAck) askOnline = true else scope.launch { Prefs.setTranslateProvider(i) }
                 }
                 ChoiceRow(AI.Translate, tr("Translate into", "الترجمة إلى", "الترجمة إلى"), Translator.targets.map { it.second }, Translator.targets.indexOfFirst { it.first == s.translateLang }.coerceAtLeast(0)) { scope.launch { Prefs.setTranslateLang(Translator.targets[it].first) } }
                 SwitchRow(AI.Translate, tr("Show translation first", "عرض الترجمة أولا", "اظهر الترجمة الأول"), tr("The translated line is the big one, the original goes below it.", "السطر المترجم هو الكبير والأصلي تحته.", "السطر المترجم هو الكبير والأصلي تحته."), s.translateFirst) { scope.launch { Prefs.setTranslateFirst(it) } }

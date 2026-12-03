@@ -150,7 +150,7 @@ sealed class TransState {
 object Translator {
     fun clearCache(ctx: Context) { File(ctx.filesDir, "translations").listFiles()?.forEach { it.delete() } }
 
-    fun provider(id: Int): TranslationProvider = if (id == 1) MyMemoryProvider else MlKitProvider
+    fun provider(id: Int): TranslationProvider = when (id) { 1 -> MyMemoryProvider; 2 -> GeminiProvider; else -> MlKitProvider }
 
     val targets = listOf(
         "ar" to "العربية", "en" to "English", "fr" to "Français", "es" to "Español",

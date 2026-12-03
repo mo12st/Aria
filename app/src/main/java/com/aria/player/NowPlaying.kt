@@ -305,13 +305,15 @@ fun LyricsPane(
         val lang = Translator.targets.firstOrNull { it.first == s.translateLang }?.second ?: s.translateLang
         val msg: String? = when (trans) {
             is TransState.Working -> when (trans.stage) {
-                1 -> if (s.translateProvider == 1) tr("Contacting the online translator…", "جارٍ الاتصال بخدمة الترجمة…", "بكلّم خدمة الترجمة…") else tr("Downloading the translation model ($lang, about 30 MB)…", "جارٍ تنزيل نموذج الترجمة ($lang، حوالي 30 ميغابايت)…", "بنزّل نموذج الترجمة ($lang، حوالي 30 ميجا)…")
+                1 -> if (s.translateProvider >= 1) tr("Contacting the online translator…", "جارٍ الاتصال بخدمة الترجمة…", "بكلّم خدمة الترجمة…") else tr("Downloading the translation model ($lang, about 30 MB)…", "جارٍ تنزيل نموذج الترجمة ($lang، حوالي 30 ميغابايت)…", "بنزّل نموذج الترجمة ($lang، حوالي 30 ميجا)…")
                 2 -> tr("Translating ${trans.done}/${trans.total}…", "جارٍ الترجمة ${trans.done}/${trans.total}…", "بترجم ${trans.done}/${trans.total}…")
                 else -> tr("Detecting the language…", "جارٍ تحديد لغة الكلمات…", "بحدد لغة الكلمات…")
             }
             is TransState.Error -> when (trans.kind) {
                 1 -> tr("Couldn't download the translation model. Check your internet connection and try again.", "تعذّر تنزيل نموذج الترجمة. تحقق من الإنترنت وحاول مرة أخرى.", "معرفتش أنزّل نموذج الترجمة. اتأكد من النت وجرّب تاني.")
                 4 -> tr("The free online quota for today is used up (5000 characters per day). Switch to ML Kit (offline) in Settings or try tomorrow.", "انتهت الحصة المجانية للخدمة الإلكترونية اليوم (5000 حرف يوميا). بدّل إلى ML Kit (دون إنترنت) من الإعدادات أو جرّب غدا.", "الحصة المجانية خلصت النهارده (5000 حرف في اليوم). بدّل لـ ML Kit (أوفلاين) من الإعدادات أو جرّب بكره.")
+                6 -> tr("The free Gemini quota is used up for now. Try again later or switch engine in Settings.", "انتهت حصة Gemini المجانية حاليا. حاول لاحقا أو بدّل المحرك من الإعدادات.", "حصة Gemini المجانية خلصت دلوقتي. جرّب بعدين أو غيّر المحرك من الإعدادات.")
+                7 -> tr("Gemini rejected the API key. Check it in Settings > Lyrics.", "رفض Gemini مفتاح API. تحقق منه في الإعدادات > الكلمات.", "Gemini رفض مفتاح الـ API. اتأكد منه في الإعدادات > الكلمات.")
                 5 -> tr("Couldn't reach the online translator. Check your internet connection.", "تعذّر الوصول لخدمة الترجمة. تحقق من الإنترنت.", "معرفتش أوصل لخدمة الترجمة. اتأكد من النت.")
                 2 -> tr("This language isn't supported for translation (${trans.msg}).", "هذه اللغة غير مدعومة للترجمة (${trans.msg}).", "اللغة دي مش مدعومة للترجمة (${trans.msg}).")
                 3 -> tr("Couldn't detect the language of these lyrics.", "تعذّر تحديد لغة هذه الكلمات.", "معرفتش أحدد لغة الكلمات دي.")
