@@ -1,74 +1,77 @@
 package com.aria.player
 
-import android.graphics.Bitmap
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.palette.graphics.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 
-private class BgData(val bmp: Bitmap?, val colors: List<Color>)
+private fun vivid(rgb: Int, satBoost: Float = 1.35f, minL: Float = 0.38f, maxL: Float = 0.62f): Color {
+    val hsl = FloatArray(3)
+    androidx.core.graphics.ColorUtils.colorToHSL(rgb, hsl)
+    hsl[1] = (hsl[1] * satBoost).coerceIn(0f, 1f)
+    hsl[2] = hsl[2].coerceIn(minL, maxL)
+    return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
+}
 
-/** Lyrics background: the song's artwork, strongly blurred and saturated, with slow drifting colour glows. */
+/** Lyrics background: a procedural animated gradient built from the artwork's palette. No artwork is drawn, so nothing is enlarged or pixelated. */
 @Composable
 fun LivingBackground(song: Song?, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val data by produceState(BgData(null, emptyList()), song?.id) {
+    val colors by produceState(listOf(Color(0xFF7C4DFF), Color(0xFF00B0FF), Color(0xFFFF4081)), song?.id) {
         value = withContext(Dispatchers.IO) {
-            val b = song?.let { Art.load(ctx, it, 64) }
-            if (b == null) BgData(null, emptyList()) else {
-                val p = Palette.from(b).maximumColorCount(16).generate()
-                val cols = listOfNotNull(p.vibrantSwatch, p.lightVibrantSwatch, p.darkVibrantSwatch, p.mutedSwatch, p.dominantSwatch)
-                    .map { Color(it.rgb) }.distinct()
-                BgData(b, cols)
+            val b = song?.let { Art.load(ctx, it, 96) } ?: return@withContext value
+            val p = Palette.from(b).maximumColorCount(24).generate()
+            val raw = listOfNotNull(p.vibrantSwatch, p.dominantSwatch, p.lightVibrantSwatch, p.mutedSwatch, p.darkVibrantSwatch, p.lightMutedSwatch)
+                .map { it.rgb }.distinct()
+            val list = raw.map { vivid(it) }
+            when {
+                list.isEmpty() -> value
+                list.size >= 4 -> list
+                else -> list + list.map { vivid(androidx.core.graphics.ColorUtils.blendARGB(it.toArgb(), 0xFFFFFFFF.toInt(), 0.25f), 1.2f, 0.45f, 0.7f) }
             }
         }
     }
+    // colours change smoothly when the song changes
+    val c0 by animateColorAsState(colors[0 % colors.size], tween(900), label = "c0")
+    val c1 by animateColorAsState(colors[1 % colors.size], tween(900), label = "c1")
+    val c2 by animateColorAsState(colors[2 % colors.size], tween(900), label = "c2")
+    val c3 by animateColorAsState(colors[3 % colors.size], tween(900), label = "c3")
     val reduce = remember {
         android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
     val phase = if (reduce) 0f else {
         val t = rememberInfiniteTransition(label = "bg")
-        t.animateFloat(0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(36000, easing = LinearEasing)), label = "ph").value
+        t.animateFloat(0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(30000, easing = LinearEasing)), label = "ph").value
     }
-    val sat = remember { ColorMatrix().apply { setToSaturation(1.7f) } }
-    Box(modifier.background(Color.Black).clipToBounds()) {
-        val b = data.bmp
-        if (b != null) {
-            Image(
-                b.asImageBitmap(), null,
-                Modifier.fillMaxSize().blur(48.dp).graphicsLayer {
-                    scaleX = 1.7f + 0.08f * sin(phase); scaleY = 1.7f + 0.08f * sin(phase)
-                    translationX = 60f * cos(phase); translationY = 80f * sin(phase * 0.8f)
-                },
-                contentScale = ContentScale.Crop, colorFilter = ColorFilter.colorMatrix(sat), alpha = 0.95f,
-                filterQuality = FilterQuality.High,
-            )
-            val cols = data.colors.ifEmpty { listOf(Color(0xFF7C4DFF)) }
-            Canvas(Modifier.fillMaxSize()) {
-                cols.take(3).forEachIndexed { i, c ->
-                    val a = phase + i * 2.1f
-                    val center = Offset(size.width * (0.5f + 0.38f * cos(a)), size.height * (0.5f + 0.34f * sin(a * 0.9f + i)))
-                    drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.55f), Color.Transparent), center, size.minDimension * 0.75f), size.minDimension * 0.75f, center, blendMode = BlendMode.Plus)
-                }
+    Box(modifier.clipToBounds().background(Color.Black)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            val base = androidx.compose.ui.graphics.lerp(c0, Color.Black, 0.55f)
+            drawRect(Brush.verticalGradient(listOf(base, androidx.compose.ui.graphics.lerp(c1, Color.Black, 0.7f))))
+            val blobs = listOf(c0, c1, c2, c3, c1.copy(alpha = 1f))
+            blobs.forEachIndexed { i, c ->
+                val a = phase * (if (i % 2 == 0) 1f else -1f) + i * 1.9f
+                val center = Offset(w * (0.5f + 0.42f * cos(a + i)), h * (0.5f + 0.40f * sin(a * 0.8f + i * 0.7f)))
+                val r = maxOf(w, h) * (0.55f + 0.1f * sin(a * 1.3f))
+                drawCircle(
+                    Brush.radialGradient(0f to c.copy(alpha = 0.85f), 0.55f to c.copy(alpha = 0.38f), 1f to Color.Transparent, center = center, radius = r),
+                    radius = r, center = center,
+                )
             }
         }
         // keep lyrics readable
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.22f), Color.Black.copy(alpha = 0.5f)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.18f), Color.Black.copy(alpha = 0.45f)))))
     }
 }
