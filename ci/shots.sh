@@ -11,7 +11,7 @@ for f in music/*.mp3; do
   adb push "$f" /sdcard/Music/
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Music/$(basename $f)" >/dev/null
 done
-sleep 8
+sleep 3
 shot() { # name, extras...
   name=$1; shift
   adb shell am force-stop com.aria.player

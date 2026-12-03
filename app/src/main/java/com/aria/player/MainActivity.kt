@@ -71,6 +71,15 @@ fun Root(s: Settings) {
     var tab by remember { mutableIntStateOf(if (demo) (ex?.getIntExtra("aria_tab", 0) ?: 0) else 0) }
     var detail by remember { mutableStateOf<Shelf?>(null) }
     var showNow by remember { mutableStateOf(false) }
+    if (demo) LaunchedEffect(perm) {
+        if (!perm) return@LaunchedEffect
+        val files = java.io.File("/sdcard/Music").listFiles()?.map { it.absolutePath }?.toTypedArray() ?: emptyArray()
+        if (files.isNotEmpty()) {
+            android.media.MediaScannerConnection.scanFile(ctx, files, null, null)
+            kotlinx.coroutines.delay(4000)
+            Library.refresh(0)
+        }
+    }
     if (demo) LaunchedEffect(Library.loaded, Library.songs.size) {
         if (!Library.loaded || Library.songs.isEmpty()) return@LaunchedEffect
         Demo.lyrics = ex?.getBooleanExtra("aria_lyrics", true)
