@@ -156,7 +156,7 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
             item { SectionTitle(tr("Made for you", "مختارة لك", "متظبطة ليك")) }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(mixes.size) { i -> MixCard(mixes[i], s) { onOpen(mixes[i]) } }
+                    items(mixes.size) { i -> MixCard(mixes[i], s, i) { onOpen(mixes[i]) } }
                 }
             }
         }
@@ -264,16 +264,18 @@ private fun SongRow(list: List<Song>, s: Settings, rank: Boolean?) {
 }
 
 @Composable
-private fun MixCard(c: Shelf, s: Settings, onClick: () -> Unit) {
-    Column(Modifier.width(160.dp).clip(RoundedCornerShape(12.dp)).pressable(onClick)) {
-        Box(Modifier.size(160.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(c.c1, c.c2)))) {
-            Artwork(c.songs.first(), Modifier.align(Alignment.BottomEnd).padding(10.dp).size(64.dp), 200, true)
-            Text(c.title, Modifier.padding(12.dp).align(Alignment.TopStart).fillMaxWidth(0.85f), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 21.sp, maxLines = 3)
+private fun MixCard(c: Shelf, s: Settings, index: Int, onClick: () -> Unit) {
+    Column(Modifier.width(160.dp).clip(RoundedCornerShape(Radius.feature)).pressable(onClick)) {
+        Box(Modifier.size(160.dp).clip(RoundedCornerShape(Radius.feature)).background(Brush.linearGradient(listOf(c.c1, c.c2)))) {
+            Artwork(c.songs.first(), Modifier.fillMaxSize(), 400, false)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
+            Text(String.format(java.util.Locale.US, "%02d", index + 1), Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 8.dp), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.s))
+        Text(c.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
         Text(
             c.songs.map { it.artist }.distinct().take(3).joinToString(", "),
-            maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

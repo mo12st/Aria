@@ -44,6 +44,7 @@ shot 13_settings2 --ei aria_tab 3
 adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/13_settings2.png
 adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/14_settings3.png
 adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/15_settings4.png
+for n in 17 18 19 20 21 22; do adb shell input swipe 540 1800 540 400 300; sleep 2; adb exec-out screencap -p > shots/${n}_settings.png; done
 shot 08_search --ei aria_tab 1
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
 shot 09_home_light --ei aria_tab 0 --ei aria_theme 1

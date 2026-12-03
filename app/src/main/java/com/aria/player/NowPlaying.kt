@@ -72,7 +72,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
     val tintTarget by rememberArtColor(song, MaterialTheme.colorScheme.surfaceVariant)
     val tint by animateColorAsState(tintTarget, tween(700), label = "tint")
     val white = Color.White
-    fun chipBg(on: Boolean) = if (on) tint.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.10f)
+    fun chipBg(on: Boolean) = if (on) tint.copy(alpha = 0.55f) else Color.Transparent
     val dim = Color.White.copy(alpha = 0.65f)
 
     val view = LocalView.current
@@ -162,7 +162,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Color.White.copy(alpha = 0.09f)).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(30.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp)) {
             val dur = Player.durationMs.coerceAtLeast(1L)
             SeekBar(
                 value = (drag ?: pos.toFloat()).coerceIn(0f, dur.toFloat()), max = dur.toFloat(), color = white,
