@@ -99,13 +99,7 @@ fun IconPill(k: AI, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Co
 }
 
 @Composable
-fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f), tween(200), label = "pillbg")
-    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground, tween(200), label = "pillfg")
-    Box(Modifier.clip(RoundedCornerShape(50)).background(bg).pressable(onClick).padding(horizontal = 18.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-    }
-}
+fun Pill(text: String, selected: Boolean, onClick: () -> Unit) = TextTab(text, selected, onClick)
 
 @Composable
 fun GlowToggle(checked: Boolean, onChange: (Boolean) -> Unit) {

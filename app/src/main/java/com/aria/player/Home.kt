@@ -41,9 +41,7 @@ fun fmt(ms: Long): String {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(text, Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
-}
+private fun SectionTitle(text: String) { SectionHeader(text) }
 
 @Composable
 fun greeting(): String {
@@ -127,7 +125,7 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Text(greeting() + if (s.profileName.isNotBlank()) ", " + s.profileName.trim() else "", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         listOf(tr("All", "الكل", "الكل") to 0, tr("Playlists", "القوائم", "القوائم") to 2, tr("Songs", "الأغاني", "الأغاني") to 1).forEach { (n, v) ->
                             Pill(n, chip == v) { chip = v }
                         }
