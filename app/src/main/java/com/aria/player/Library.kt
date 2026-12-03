@@ -26,7 +26,8 @@ object Library {
                 MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
                 MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION,
                 MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.DATE_ADDED,
-            )
+                MediaStore.Audio.Media.YEAR, MediaStore.Audio.Media.TRACK,
+            ) + (if (android.os.Build.VERSION.SDK_INT >= 30) arrayOf(MediaStore.Audio.Media.GENRE) else emptyArray())
             val sel = if (showHidden) "${MediaStore.Audio.Media.DURATION} >= ?" else "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?"
             try {
                 ctx.contentResolver.query(
@@ -39,7 +40,8 @@ object Library {
                         out.add(
                             Song(
                                 c.getLong(0), c.getString(1) ?: "?", c.getString(2)?.takeIf { it != "<unknown>" } ?: "Unknown",
-                                c.getString(3) ?: "Unknown", c.getLong(4), c.getLong(5), c.getString(6) ?: "", c.getLong(7)
+                                c.getString(3) ?: "Unknown", c.getLong(4), c.getLong(5), c.getString(6) ?: "", c.getLong(7),
+                                c.getInt(8).coerceAtLeast(0), if (c.columnCount > 10) (c.getString(10) ?: "") else "", c.getInt(9).coerceAtLeast(0),
                             )
                         )
                     }

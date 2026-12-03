@@ -72,7 +72,22 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
     val likedT = tr("Liked songs", "الأغاني المفضلة", "الأغاني اللي عجبتني")
     val likedSongs = Playlists.songs(Playlists.LIKED)
     val built = remember(all, ver, mixesT) { Mixes.build(all, mixesT[0], mixesT[1], mixesT[2], mixesT[3], mixesT[4], mixesT[5]) }
-    val mixes = if (likedSongs.isNotEmpty()) listOf(Shelf(likedT, "", likedSongs, Color(0xFFB0124A), Color(0xFF3A0A5C), Playlists.LIKED)) + built else built
+    val smartT = mapOf(
+        "recently_added" to tr("Recently Added", "أضيفت حديثا", "اتضافت جديد"), "most_played" to tr("Most Played", "الأكثر استماعا", "أكتر حاجة بتسمعها"),
+        "never_played" to tr("Never Played", "لم تُشغّل أبدا", "عمرك ما شغلتها"), "recently_played" to tr("Recently Played", "شُغّلت مؤخرا", "اللي شغلتها قريب"),
+        "forgotten_gems" to tr("Forgotten Gems", "جواهر منسية", "جواهر نسيتها"), "short_tracks" to tr("Short Tracks", "مقاطع قصيرة", "أغاني قصيرة"),
+        "long_tracks" to tr("Long Tracks", "مقاطع طويلة", "أغاني طويلة"), "favorites" to tr("Favorites", "المفضلة", "المفضلة"),
+        "missing_metadata" to tr("Missing Metadata", "بيانات ناقصة", "بيانات ناقصة"),
+    )
+    val smart = remember(all, ver, smartT, likedSongs) {
+        val st = Stats(HashMap(History.counts), HashMap(History.last), likedSongs.map { it.id }.toSet(), System.currentTimeMillis())
+        SmartEngine.builtin.mapIndexedNotNull { i, p ->
+            val r = SmartEngine.eval(p, all, st)
+            if (r.isEmpty() || p.id == "favorites") null
+            else Shelf(smartT[p.id] ?: p.id, "", r, Mixes.gradients[(i + 2) % Mixes.gradients.size].first, Mixes.gradients[(i + 2) % Mixes.gradients.size].second)
+        }
+    }
+    val mixes = (if (likedSongs.isNotEmpty()) listOf(Shelf(likedT, "", likedSongs, Color(0xFFB0124A), Color(0xFF3A0A5C), Playlists.LIKED)) + built else built) + smart
     val artists = remember(all, ver) {
         all.groupBy { it.artist }.entries
             .sortedByDescending { e -> e.value.sumOf { (History.counts[it.id] ?: 0) * 10 + 1 } }

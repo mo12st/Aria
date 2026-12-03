@@ -11,6 +11,9 @@ data class Song(
     val durationMs: Long,
     val path: String,
     val dateAdded: Long,
+    val year: Int = 0,
+    val genre: String = "",
+    val track: Int = 0,
 ) {
     val uri: Uri get() = Uri.withAppendedPath(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id.toString())
 }
