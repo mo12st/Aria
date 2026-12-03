@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 private val Context.ds: DataStore<Preferences> by preferencesDataStore("aria")
 
@@ -45,6 +46,7 @@ data class Settings(
     val profileName: String = "",
     val profilePhoto: String = "",
     val pluginsOn: String = "",
+    val translateFirst: Boolean = false,
 )
 
 object Prefs {
@@ -62,7 +64,7 @@ object Prefs {
     private val ROUND = booleanPreferencesKey("round"); private val ARTL = booleanPreferencesKey("artl")
     private val UNPLUG = booleanPreferencesKey("unplug"); private val LYFOLD = stringPreferencesKey("lyfolder")
     private val GRID = intPreferencesKey("grid")
-    private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track"); private val LOOK = stringPreferencesKey("look"); private val EXCL = stringPreferencesKey("excl"); private val HID = booleanPreferencesKey("hid"); private val HSORT = intPreferencesKey("hsort"); private val TRPROV = intPreferencesKey("trprov"); private val TRONL = booleanPreferencesKey("tronl"); private val PNAME = stringPreferencesKey("pname"); private val PPHOTO = stringPreferencesKey("pphoto"); private val PLON = stringPreferencesKey("plon")
+    private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track"); private val LOOK = stringPreferencesKey("look"); private val EXCL = stringPreferencesKey("excl"); private val HID = booleanPreferencesKey("hid"); private val HSORT = intPreferencesKey("hsort"); private val TRPROV = intPreferencesKey("trprov"); private val TRONL = booleanPreferencesKey("tronl"); private val PNAME = stringPreferencesKey("pname"); private val PPHOTO = stringPreferencesKey("pphoto"); private val PLON = stringPreferencesKey("plon"); private val TRFIRST = booleanPreferencesKey("trfirst")
 
     val settings: Flow<Settings> get() = ctx.ds.data.map { p ->
         val d = Settings()
@@ -73,7 +75,7 @@ object Prefs {
             p[BASS] ?: d.bass, p[VIRT] ?: d.virtualizer, p[MINLEN] ?: d.minLenSec, p[SORT] ?: d.sort,
             p[ROUND] ?: d.roundArt, p[ARTL] ?: d.artInLists, p[UNPLUG] ?: d.pauseOnUnplug,
             p[LYFOLD] ?: d.lyricsFolder, p[GRID] ?: d.gridColumns,
-            p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck, p[LOOK] ?: d.look, p[EXCL] ?: d.excluded, p[HID] ?: d.showHidden, p[HSORT] ?: d.homeSort, p[TRPROV] ?: d.translateProvider, p[TRONL] ?: d.translateOnlineAck, p[PNAME] ?: d.profileName, p[PPHOTO] ?: d.profilePhoto, p[PLON] ?: d.pluginsOn,
+            p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck, p[LOOK] ?: d.look, p[EXCL] ?: d.excluded, p[HID] ?: d.showHidden, p[HSORT] ?: d.homeSort, p[TRPROV] ?: d.translateProvider, p[TRONL] ?: d.translateOnlineAck, p[PNAME] ?: d.profileName, p[PPHOTO] ?: d.profilePhoto, p[PLON] ?: d.pluginsOn, p[TRFIRST] ?: d.translateFirst,
         )
     }
 
@@ -108,8 +110,41 @@ object Prefs {
     suspend fun setShowHidden(v: Boolean) = edit { it[HID] = v }
     suspend fun setHomeSort(v: Int) = edit { it[HSORT] = v }
     suspend fun setTranslateProvider(v: Int) = edit { it[TRPROV] = v }
+    suspend fun setTranslateFirst(v: Boolean) = edit { it[TRFIRST] = v }
     suspend fun setPluginsOn(v: String) = edit { it[PLON] = v }
     suspend fun setProfileName(v: String) = edit { it[PNAME] = v }
     suspend fun setProfilePhoto(v: String) = edit { it[PPHOTO] = v }
     suspend fun setTranslateOnlineAck(v: Boolean) = edit { it[TRONL] = v }
+
+    private val SKIP_BACKUP = setOf("pphoto", "plon")
+
+    /** All settings as JSON (type-tagged), without the photo path and installed-plugin list. */
+    suspend fun dump(): org.json.JSONObject {
+        val o = org.json.JSONObject()
+        ctx.ds.data.first().asMap().forEach { (k, v) ->
+            if (k.name in SKIP_BACKUP) return@forEach
+            val type = when (v) { is Boolean -> "b"; is Int -> "i"; is Float -> "f"; is String -> "s"; else -> return@forEach }
+            o.put(k.name, org.json.JSONObject().put("t", type).put("v", v))
+        }
+        return o
+    }
+
+    suspend fun restore(o: org.json.JSONObject): Int {
+        var n = 0
+        ctx.ds.edit { p ->
+            o.keys().forEach { name ->
+                if (name in SKIP_BACKUP) return@forEach
+                val e = o.optJSONObject(name) ?: return@forEach
+                when (e.optString("t")) {
+                    "b" -> p[booleanPreferencesKey(name)] = e.getBoolean("v")
+                    "i" -> p[intPreferencesKey(name)] = e.getInt("v")
+                    "f" -> p[floatPreferencesKey(name)] = e.getDouble("v").toFloat()
+                    "s" -> p[stringPreferencesKey(name)] = e.getString("v")
+                    else -> return@forEach
+                }
+                n++
+            }
+        }
+        return n
+    }
 }

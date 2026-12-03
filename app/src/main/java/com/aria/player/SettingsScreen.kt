@@ -172,6 +172,7 @@ item { SectionCard(q, tr("Lyrics", "الكلمات"), AI.Lyrics, "lyrics transla
                     if (i == 1 && !s.translateOnlineAck) askOnline = true else scope.launch { Prefs.setTranslateProvider(i) }
                 }
                 ChoiceRow(AI.Translate, tr("Translate into", "الترجمة إلى", "الترجمة إلى"), Translator.targets.map { it.second }, Translator.targets.indexOfFirst { it.first == s.translateLang }.coerceAtLeast(0)) { scope.launch { Prefs.setTranslateLang(Translator.targets[it].first) } }
+                SwitchRow(AI.Translate, tr("Show translation first", "عرض الترجمة أولا", "اظهر الترجمة الأول"), tr("The translated line is the big one, the original goes below it.", "السطر المترجم هو الكبير والأصلي تحته.", "السطر المترجم هو الكبير والأصلي تحته."), s.translateFirst) { scope.launch { Prefs.setTranslateFirst(it) } }
                 SliderRow(AI.Lyrics, tr("Lyrics text size", "حجم خط الكلمات"), s.lyricsSize.toFloat(), 14f..40f, 25, { "${it.toInt()} sp" }) { scope.launch { Prefs.setLyricsSize(it.toInt()) } }
                 ListItem(
                     headlineContent = { Text(tr("Lyrics folder", "مجلد الكلمات")) },
@@ -214,12 +215,15 @@ item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidd
 item { SectionCard(q, tr("Plugin packs", "حزم الإضافات", "حزم الإضافات"), AI.Plus, "plugins packs cat rainbow trail sprite") {
                     PluginsSection(s)
 } }
+item { SectionCard(q, tr("Backup and restore", "النسخ الاحتياطي والاستعادة", "نسخ احتياطي واستعادة"), AI.Down, "backup restore export import json playlists settings") {
+                    BackupSection()
+} }
 item { SectionCard(q, tr("Updates", "التحديثات", "التحديثات"), AI.Down, "updates version download install") {
                 UpdateRow()
 } }
 item { SectionCard(q, tr("About", "حول"), AI.Note, "about version lrclib") {
                 ListItem(
-                    headlineContent = { Text(tr("Bocchi", "بوتشي", "بوتشي") + " 0.2.8") },
+                    headlineContent = { Text(tr("Bocchi", "بوتشي", "بوتشي") + " 0.2.9") },
                     supportingContent = { Text(tr("Local music player. Online lyrics from LRCLIB (lrclib.net), a community lyrics database.", "مشغل موسيقى محلي. الكلمات من LRCLIB (lrclib.net)، قاعدة بيانات مجتمعية.")) },
                     colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 )
@@ -368,4 +372,28 @@ private fun PluginsSection(s: Settings) {
     }
     if (Plugins.status == "net") Text(tr("Couldn't reach the pack list. Check your internet connection.", "تعذّر الوصول لقائمة الحزم. تحقق من الإنترنت.", "معرفتش أوصل لقائمة الحزم. اتأكد من النت."), Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
     if (Plugins.status == "hash") Text(tr("The download did not match its published checksum, so it was rejected.", "الملف لا يطابق البصمة المنشورة فتم رفضه.", "الملف مش مطابق للبصمة المنشورة فاتـرفض."), Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+}
+
+@Composable
+private fun BackupSection() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var inclSettings by remember { mutableStateOf(true) }
+    var inclLists by remember { mutableStateOf(true) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    fun show(r: Backup.Result, restore: Boolean) {
+        msg = if (!r.ok) tr0(ctx, "Failed: ${r.error}", "فشل: ${r.error}") else if (restore)
+            tr0(ctx, "Restored ${r.settings} settings, ${r.lists} playlists. Songs matched: ${r.songsMatched}, not found on this device: ${r.songsMissing}.", "تمت استعادة ${r.settings} إعداد و${r.lists} قائمة. أغان تم العثور عليها: ${r.songsMatched}، غير موجودة على هذا الجهاز: ${r.songsMissing}.")
+        else tr0(ctx, "Backup saved (${r.settings} settings, ${r.lists} playlists).", "تم حفظ النسخة (${r.settings} إعداد، ${r.lists} قائمة).")
+    }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) scope.launch { show(Backup.export(ctx, uri, inclSettings, inclLists), false) } }
+    val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) scope.launch { show(Backup.import(ctx, uri, inclSettings, inclLists), true) } }
+    SwitchRow(AI.Settings, tr("Settings", "الإعدادات", "الإعدادات"), null, inclSettings) { inclSettings = it }
+    SwitchRow(AI.Library, tr("Playlists and liked songs", "القوائم والأغاني المفضلة", "القوايم واللايكات"), tr("Stored by title, artist and length. Audio files are never included.", "تُحفظ بالعنوان والفنان والمدة. ملفات الصوت لا تُضمَّن أبدا.", "بتتحفظ بالعنوان والفنان والمدة. ملفات الصوت مبتتحطش أبدا."), inclLists) { inclLists = it }
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button({ saver.launch("bocchi-backup.json") }, enabled = inclSettings || inclLists) { Text(tr("Back up", "نسخ احتياطي", "اعمل نسخة"), maxLines = 1, softWrap = false) }
+        FilledTonalButton({ opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }, enabled = inclSettings || inclLists) { Text(tr("Restore", "استعادة", "استعد"), maxLines = 1, softWrap = false) }
+    }
+    msg?.let { Text(it, Modifier.padding(horizontal = 20.dp, vertical = 4.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    Text(tr("Restore replaces your current playlists and liked songs with the backup's.", "الاستعادة تستبدل قوائمك وأغانيك المفضلة الحالية بما في النسخة.", "الاستعادة بتبدّل قوايمك واللايكات الحالية باللي في النسخة."), Modifier.padding(horizontal = 20.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

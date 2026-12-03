@@ -69,4 +69,11 @@ object Playlists {
         return ids.mapNotNull { Library.byId[it] }
     }
     fun name(id: String) = lists.firstOrNull { it.id == id }?.name
+
+    /** Replace liked songs and playlists (used by restore). */
+    fun replaceAll(newLiked: List<Long>, newLists: List<PL>) {
+        liked.clear(); liked.addAll(newLiked)
+        lists.clear(); lists.addAll(newLists)
+        save()
+    }
 }

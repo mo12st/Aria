@@ -9,6 +9,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -272,18 +273,28 @@ fun LyricsPane(
         if (active >= 0) state.animateScrollToItem(active, -(state.layoutInfo.viewportSize.height / 4))
     }
     val size = s.lyricsSize + 10
+    val ctxL = androidx.compose.ui.platform.LocalContext.current
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 56.dp, bottom = 240.dp)) {
             itemsIndexed(lyrics.lines) { i, line ->
                 val dist = if (active < 0) 0 else Math.abs(i - active)
                 LyricLineItem(
                     line, lyrics.lines.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000), dist, synced && active >= 0, size, posState,
-                    (trans as? TransState.Ready)?.lines?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line.text },
+                    (trans as? TransState.Ready)?.lines?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line.text }, s.translateFirst,
+                    onLong = {
+                        val sub = (trans as? TransState.Ready)?.lines?.getOrNull(i)
+                        val cm = ctxL.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("lyrics", if (sub.isNullOrBlank()) line.text else line.text + "\n" + sub))
+                        Toast.makeText(ctxL, tr0(ctxL, "Copied", "تم النسخ"), Toast.LENGTH_SHORT).show()
+                    },
                 ) { if (lyrics.synced && line.timeMs >= 0) onSeek(line.timeMs) }
             }
             item {
                 when (trans) {
-                    is TransState.Ready -> Text(tr("Machine translation (${trans.engine}). May be inaccurate.", "ترجمة آلية (${trans.engine}). قد تكون غير دقيقة.", "ترجمة آلية (${trans.engine}). ممكن تبقى مش دقيقة."), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    is TransState.Ready -> Column(Modifier.padding(top = 16.dp)) {
+                        Text(tr("Machine translation (${trans.engine}). May be inaccurate. Long-press a line to copy it.", "ترجمة آلية (${trans.engine}). قد تكون غير دقيقة. اضغط مطولا على سطر لنسخه.", "ترجمة آلية (${trans.engine}). ممكن تبقى مش دقيقة. اضغط مطولا على سطر لنسخه."), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                        TextButton({ Translator.clearCache(ctxL); onRetry() }) { Text(tr("Clear cache and retranslate", "مسح الذاكرة وإعادة الترجمة", "امسح الكاش وترجم تاني"), color = Color.White) }
+                    }
                     is TransState.Same -> Text(tr("The lyrics are already in the target language.", "الكلمات بنفس لغة الترجمة.", "الكلمات أصلا بنفس لغة الترجمة."), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
                     else -> {}
                 }
@@ -344,22 +355,24 @@ private fun karaoke(line: LyricLine, nextTime: Long, pos: Long): AnnotatedString
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun LyricLineItem(
-    line: LyricLine, nextTime: Long, dist: Int, synced: Boolean, size: Int, pos: MutableLongState, sub: String?, onClick: () -> Unit,
+    line: LyricLine, nextTime: Long, dist: Int, synced: Boolean, size: Int, pos: MutableLongState, sub0: String?, swap: Boolean, onLong: () -> Unit, onClick: () -> Unit,
 ) {
+    val sub = if (swap && sub0 != null) line.text else sub0
     val isActive = synced && dist == 0
     val alpha by animateFloatAsState(if (!synced) 0.92f else when (dist) { 0 -> 1f; 1 -> 0.55f; 2 -> 0.4f; else -> 0.28f }, tween(450), label = "a")
     val scale by animateFloatAsState(if (!synced || isActive) 1f else 0.92f, tween(450), label = "s")
     val blur by animateDpAsState(if (!synced || dist <= 1) 0.dp else (minOf(dist, 5) * 1.1f).dp, tween(450), label = "b")
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val text = if (isActive) karaoke(line, nextTime, pos.longValue) else AnnotatedString(line.text.ifBlank { "\u266A" })
+    val text = if (swap && sub0 != null) AnnotatedString(sub0) else if (isActive) karaoke(line, nextTime, pos.longValue) else AnnotatedString(line.text.ifBlank { "\u266A" })
     Column(
         Modifier.fillMaxWidth()
             .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f) }
             .then(if (blur > 0.dp) Modifier.blur(blur) else Modifier)
             .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLong)
             .padding(vertical = 9.dp, horizontal = 2.dp),
     ) {
         Text(
