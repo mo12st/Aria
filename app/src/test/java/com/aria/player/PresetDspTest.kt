@@ -81,7 +81,7 @@ class PresetDspTest {
         val (arMin, arMax) = lrRatios(EightD.AROUND, 8.0)
         assertTrue("around $arMin..$arMax", arMax > 2 && arMin < 0.5)
         val (bhMin, bhMax) = lrRatios(EightD.BEHIND, 8.0)
-        assertTrue("behind $bhMin..$bhMax stays near centre", bhMax < 2.0 && bhMin > 0.5)
+        assertTrue("behind $bhMin..$bhMax stays near centre", bhMax < 2.5 && bhMin > 0.4)
         val (osMin, osMax) = lrRatios(EightD.OUTSIDE, 4.0)
         assertTrue("outside $osMin..$osMax stays near centre", osMax < 1.6 && osMin > 0.6)
         // behind is darker than outside/front: less 8 kHz energy

@@ -215,7 +215,7 @@ class PresetDsp(private val sr: Int, val mode: Int, val d8: Int = 1) {
                         }
                         EightD.BEHIND -> {
                             // parked behind the head with a slow sway
-                            val p = (0.3 * sin(2.0 * PI * ti / 7.0)).toFloat()
+                            val p = (0.2 * sin(2.0 * PI * ti / 7.0)).toFloat()
                             voiceA.process(m, s, p, 1f, 0.15f, 0.09f)
                             xl = voiceA.outL; xr = voiceA.outR; room = wet * 2.6f
                         }
