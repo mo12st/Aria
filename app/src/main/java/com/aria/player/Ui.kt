@@ -162,6 +162,7 @@ fun SeekBar(value: Float, max: Float, color: Color, onDrag: (Float) -> Unit, onD
     var dragging by remember { mutableStateOf(false) }
     val th by animateFloatAsState(if (dragging) 9f else 5f, tween(150), label = "thumb")
     var w by remember { mutableFloatStateOf(1f) }
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val still = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var clock by remember { mutableLongStateOf(0L) }
@@ -172,17 +173,19 @@ fun SeekBar(value: Float, max: Float, color: Color, onDrag: (Float) -> Unit, onD
     Canvas(
         Modifier.fillMaxWidth().height(if (tall) 64.dp else 32.dp)
             .onSizeChanged { w = it.width.toFloat().coerceAtLeast(1f) }
-            .pointerInput(max) { detectTapGestures { o -> onDrag((o.x / w).coerceIn(0f, 1f) * max); onDone() } }
-            .pointerInput(max) {
+            .pointerInput(max, rtl) { detectTapGestures { o -> onDrag(((if (rtl) w - o.x else o.x) / w).coerceIn(0f, 1f) * max); onDone() } }
+            .pointerInput(max, rtl) {
                 detectHorizontalDragGestures(
-                    onDragStart = { o -> dragging = true; onDrag((o.x / w).coerceIn(0f, 1f) * max) },
+                    onDragStart = { o -> dragging = true; onDrag(((if (rtl) w - o.x else o.x) / w).coerceIn(0f, 1f) * max) },
                     onDragEnd = { dragging = false; onDone() }, onDragCancel = { dragging = false; onDone() },
-                ) { change, _ -> onDrag((change.position.x / w).coerceIn(0f, 1f) * max) }
+                ) { change, _ -> onDrag(((if (rtl) w - change.position.x else change.position.x) / w).coerceIn(0f, 1f) * max) }
             },
     ) {
         val cy = size.height - 16.dp.toPx(); val h = if (dragging) 6.dp.toPx() else 4.dp.toPx()
         val frac = (value / max).coerceIn(0f, 1f)
         val x = size.width * frac
+        val isRtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val fx = if (isRtl) size.width - x else x
         drawRoundRect(color.copy(alpha = 0.22f), Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
         if (trail != null && x > 2f) {
             val total = (10.dp.toPx() * trail.thickness).coerceAtLeast(4.dp.toPx())
@@ -190,28 +193,29 @@ fun SeekBar(value: Float, max: Float, color: Color, onDrag: (Float) -> Unit, onD
             val t0 = clock / 400f
             trail.colors.forEachIndexed { i, c ->
                 val p = Path()
-                val step = 6.dp.toPx(); var px = 0f
+                val step = 6.dp.toPx(); var px = if (isRtl) size.width - x else 0f
+                val xEnd = if (isRtl) size.width else x
                 val top = cy - total / 2 + i * bh
                 val amp = trail.wave * total
                 var first = true
-                while (px <= x) {
+                while (px <= xEnd) {
                     val yy = top + kotlin.math.sin((px / 28.dp.toPx()) - t0 * 2f) * amp
                     if (first) { p.moveTo(px, yy); first = false } else p.lineTo(px, yy)
                     px += step
                 }
-                val yy = top + kotlin.math.sin((x / 28.dp.toPx()) - t0 * 2f) * amp
-                p.lineTo(x, yy)
+                val yy = top + kotlin.math.sin((xEnd / 28.dp.toPx()) - t0 * 2f) * amp
+                p.lineTo(xEnd, yy)
                 drawPath(p, c, style = Stroke(bh + 0.6f, cap = StrokeCap.Butt))
             }
-        } else drawRoundRect(color, Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(x, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
+        } else drawRoundRect(color, Offset(if (isRtl) size.width - x else 0f, cy - h / 2), androidx.compose.ui.geometry.Size(x, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
         if (sprite != null) {
             val fi = if (playing && !still) ((clock / (1000L / sprite.fps)) % sprite.frames).toInt() else 0
             val sz = 48.dp.toPx()
             val bob = if (playing && !still) kotlin.math.sin(clock / 160f) * 2.dp.toPx() else 0f
             drawImage(sprite.sheet, srcOffset = androidx.compose.ui.unit.IntOffset(fi * sprite.fw, 0), srcSize = androidx.compose.ui.unit.IntSize(sprite.fw, sprite.fh),
-                dstOffset = androidx.compose.ui.unit.IntOffset((x - sz / 2).toInt().coerceIn(0, (size.width - sz).toInt()), (cy - sz + 6.dp.toPx() + bob).toInt()),
+                dstOffset = androidx.compose.ui.unit.IntOffset((fx - sz / 2).toInt().coerceIn(0, (size.width - sz).toInt()), (cy - sz + 6.dp.toPx() + bob).toInt()),
                 dstSize = androidx.compose.ui.unit.IntSize(sz.toInt(), sz.toInt()), filterQuality = FilterQuality.None)
-        } else drawCircle(color, th.dp.toPx(), Offset(x, cy))
+        } else drawCircle(color, th.dp.toPx(), Offset(fx, cy))
     }
 }
 

@@ -347,6 +347,15 @@ fun LyricsPane(
     }
 }
 
+private fun strongRtl(s: String): Boolean {
+    for (c in s) {
+        val d = Character.getDirectionality(c)
+        if (d == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return false
+        if (d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return true
+    }
+    return false
+}
+
 private fun karaoke(line: LyricLine, nextTime: Long, pos: Long): AnnotatedString {
     val end = nextTime.coerceIn(line.timeMs + 800, line.timeMs + 9000)
     val words: List<Triple<Long, Long, String>> = line.words?.let { ws ->
@@ -386,6 +395,9 @@ private fun LyricLineItem(
     val blur by animateDpAsState(if (!synced || dist <= 1) 0.dp else (minOf(dist, 5) * 1.1f).dp, tween(450), label = "b")
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val text = if (swap && sub0 != null) AnnotatedString(sub0) else if (isActive) karaoke(line, nextTime, pos.longValue) else AnnotatedString(line.text.ifBlank { "\u266A" })
+    // Align each line to its own text direction, so English lines stay left-aligned in an Arabic UI.
+    val lineRtl = remember(text.text) { strongRtl(text.text) }
+    val subRtl = sub?.let { remember(it) { strongRtl(it) } } == true
     Column(
         Modifier.fillMaxWidth()
             .graphicsLayer { scaleX = scale; scaleY = scale; translationY = lift.dp.toPx(); transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f) }
@@ -398,13 +410,13 @@ private fun LyricLineItem(
             text, Modifier.fillMaxWidth(),
             color = Color.White.copy(alpha = alpha),
             fontSize = size.sp, lineHeight = (size * 1.3f).sp,
-            fontWeight = if (isActive || !synced) FontWeight.ExtraBold else FontWeight.SemiBold, textAlign = TextAlign.Start,
+            fontWeight = if (isActive || !synced) FontWeight.ExtraBold else FontWeight.SemiBold, textAlign = if (lineRtl) TextAlign.Right else TextAlign.Left,
         )
         if (sub != null) Text(
             sub, Modifier.fillMaxWidth().padding(top = 3.dp),
             color = Color.White.copy(alpha = alpha * 0.75f),
             fontSize = (size * 0.62f).sp, lineHeight = (size * 0.8f).sp,
-            fontWeight = FontWeight.Medium, textAlign = TextAlign.Start,
+            fontWeight = FontWeight.Medium, textAlign = if (subRtl) TextAlign.Right else TextAlign.Left,
         )
     }
 }
