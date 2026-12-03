@@ -241,6 +241,7 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
                             .clip(RoundedCornerShape(Radius.art))
+                            .background(androidx.compose.animation.animateColorAsState(if (playing) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent, androidx.compose.animation.core.tween(300), label = "rowBg").value)
                             .combinedClickable(onClick = { Player.play(sortedAll, i) }, onLongClick = { rowMenu = true }).padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -330,7 +331,7 @@ fun SongList(s: Settings, list: List<Song>, header: (@Composable () -> Unit)? = 
                     }
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickable { Player.play(list, i) },
+                modifier = Modifier.background(androidx.compose.animation.animateColorAsState(if (playing) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent, androidx.compose.animation.core.tween(300), label = "rowBg").value).clickable { Player.play(list, i) },
             )
         }
     }
