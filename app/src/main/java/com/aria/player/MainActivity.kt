@@ -90,6 +90,8 @@ fun Root(s: Settings) {
         Prefs.setLook(ex?.getStringExtra("aria_look") ?: "streamline")
         Prefs.setLanguage(ex?.getStringExtra("aria_lang") ?: "en")
         if (ex?.getBooleanExtra("aria_eq", false) == true) { Prefs.setEqOn(true); Prefs.setEqPreset(-1); Prefs.setBass(400); Prefs.setNormalize(true) }
+        if (ex?.getBooleanExtra("aria_ambient", false) == true) { Prefs.setAmbientOn(true); Prefs.setAdaptiveOn(true) }
+        if (ex?.getBooleanExtra("aria_spatial", false) == true) Prefs.setSpatialOn(true)
         Demo.lyrics = ex?.getBooleanExtra("aria_lyrics", true)
         Demo.menu = ex?.getBooleanExtra("aria_menu", false) == true
         if (ex?.getBooleanExtra("aria_diag", false) == true) Diag.run(ctx)
