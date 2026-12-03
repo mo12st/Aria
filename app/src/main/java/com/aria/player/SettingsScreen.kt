@@ -219,7 +219,7 @@ item { SectionCard(q, tr("Updates", "التحديثات", "التحديثات"),
 } }
 item { SectionCard(q, tr("About", "حول"), AI.Note, "about version lrclib") {
                 ListItem(
-                    headlineContent = { Text(tr("Bocchi", "بوتشي", "بوتشي") + " 0.2.7") },
+                    headlineContent = { Text(tr("Bocchi", "بوتشي", "بوتشي") + " 0.2.8") },
                     supportingContent = { Text(tr("Local music player. Online lyrics from LRCLIB (lrclib.net), a community lyrics database.", "مشغل موسيقى محلي. الكلمات من LRCLIB (lrclib.net)، قاعدة بيانات مجتمعية.")) },
                     colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 )
