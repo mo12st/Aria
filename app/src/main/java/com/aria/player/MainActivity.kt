@@ -63,7 +63,7 @@ fun Root(s: Settings) {
         Player.connect()
     }
     // Keep the ambient-mode service in sync with the setting.
-    LaunchedEffect(s.ambientOn) { if (s.ambientOn && Ambient.hasPermission(ctx)) Ambient.start(ctx) else if (!s.ambientOn) Ambient.stop(ctx) }
+    LaunchedEffect(s.ambientOn, s.adaptiveOn) { Ambient.adaptive = s.adaptiveOn; if (s.ambientOn && Ambient.hasPermission(ctx)) Ambient.start(ctx) else if (!s.ambientOn) Ambient.stop(ctx) }
     LaunchedEffect(perm, s.minLenSec, s.excluded, s.showHidden) { if (perm) { Library.refresh(s.minLenSec, s.excluded, s.showHidden); if (!(ctx as? android.app.Activity)?.intent?.getBooleanExtra("aria_demo", false).let { it == true }) Player.restoreQueue() } }
 
     val act = ctx as? android.app.Activity

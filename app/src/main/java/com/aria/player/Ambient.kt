@@ -27,7 +27,9 @@ import androidx.core.content.ContextCompat
 object Ambient {
     private const val CH = "ambient_mode"
     @Volatile var running = false
+    @Volatile var adaptive = false
     private var worker: Thread? = null
+    private var lastGain = -1f
 
     fun hasPermission(ctx: Context) =
         ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -74,6 +76,11 @@ object Ambient {
                     out[i * 2] = v; out[i * 2 + 1] = v
                 }
                 track.write(out, 0, out.size)
+                if (adaptive) {
+                    // Masking: raise music toward full volume as surroundings get loud, ease back when quiet.
+                    val gain = 0.7f + 0.3f * ((env - 300f) / 3000f).coerceIn(0f, 1f)
+                    if (kotlin.math.abs(gain - lastGain) > 0.02f) { lastGain = gain; Player.setAdaptiveVolume(gain) }
+                }
             }
         } catch (_: Throwable) {
         } finally {
@@ -87,6 +94,8 @@ object Ambient {
         override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
             if (intent?.action == "stop") {
                 running = false
+                lastGain = -1f
+                Player.setAdaptiveVolume(1f)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
@@ -110,6 +119,7 @@ object Ambient {
 
         override fun onDestroy() {
             running = false
+            Player.setAdaptiveVolume(1f)
             worker?.join(500)
             worker = null
             super.onDestroy()

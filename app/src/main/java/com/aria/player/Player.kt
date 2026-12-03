@@ -34,6 +34,9 @@ object Player {
         ctx = c.applicationContext
     }
 
+    /** Ambient "adaptive volume": relative music gain 0.7-1.0 driven by mic loudness. */
+    fun setAdaptiveVolume(v: Float) { controller?.volume = v.coerceIn(0f, 1f) }
+
     fun connect() {
         if (controller != null) return
         val token = SessionToken(ctx, ComponentName(ctx, PlaybackService::class.java))
