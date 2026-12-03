@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,13 +27,9 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun LikeButton(songId: Long, tint: Color = Color.Unspecified, size: Int = 24) {
     val liked = Playlists.liked.contains(songId)
-    IconButton({ Playlists.toggleLike(songId) }) {
-        Icon(
-            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, tr("Like", "إعجاب", "لايك"),
-            Modifier.size(size.dp),
-            tint = if (liked) Color(0xFFFF4D6D) else if (tint == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else tint
-        )
-    }
+    val sc by androidx.compose.animation.core.animateFloatAsState(if (liked) 1f else 0.92f, androidx.compose.animation.core.spring(0.35f, 400f), label = "like")
+    IconPill(if (liked) AI.HeartFill else AI.Heart, { Playlists.toggleLike(songId) }, Modifier.graphicsLayer { scaleX = sc; scaleY = sc },
+        tint = if (liked) Color(0xFFFF4D6D) else if (tint == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else tint, size = size.dp)
 }
 
 @Composable

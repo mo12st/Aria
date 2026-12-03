@@ -38,7 +38,7 @@ private fun SwitchRow(title: String, sub: String? = null, checked: Boolean, onCh
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = sub?.let { { Text(it) } },
-        trailingContent = { Switch(checked, onChange) },
+        trailingContent = { GlowToggle(checked, onChange) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
         modifier = Modifier.clickable { onChange(!checked) },
     )

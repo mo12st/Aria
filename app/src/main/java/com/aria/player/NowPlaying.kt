@@ -152,47 +152,34 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 }
             }
             val dur = Player.durationMs.coerceAtLeast(1L)
-            Slider(
-                value = (drag ?: pos.toFloat()).coerceIn(0f, dur.toFloat()),
-                onValueChange = { drag = it },
-                onValueChangeFinished = { drag?.let { Player.seekTo(it.toLong()) }; drag = null },
-                valueRange = 0f..dur.toFloat(),
-                colors = SliderDefaults.colors(thumbColor = white, activeTrackColor = white, inactiveTrackColor = white.copy(alpha = 0.25f)),
+            SeekBar(
+                value = (drag ?: pos.toFloat()).coerceIn(0f, dur.toFloat()), max = dur.toFloat(), color = white,
+                onDrag = { drag = it }, onDone = { drag?.let { Player.seekTo(it.toLong()) }; drag = null },
             )
             Row(Modifier.fillMaxWidth()) {
                 Text(fmt((drag ?: pos.toFloat()).toLong()), color = dim, fontSize = 12.sp)
                 Spacer(Modifier.weight(1f))
                 Text(fmt(Player.durationMs), color = dim, fontSize = 12.sp)
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ Player.toggleShuffle() }) {
-                    Icon(Icons.Rounded.Shuffle, null, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else dim)
-                }
-                IconButton({ Player.previous() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, null, Modifier.size(38.dp), tint = white) }
-                FilledIconButton({ Player.toggle() }, Modifier.size(72.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = white, contentColor = Color.Black)) {
-                    Icon(if (Player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(42.dp))
-                }
-                IconButton({ Player.next() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, null, Modifier.size(38.dp), tint = white) }
-                IconButton({ Player.cycleRepeat() }) {
-                    Icon(
-                        if (Player.repeat == M3Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, null,
-                        tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim
-                    )
-                }
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                IconPill(AI.Shuffle, { Player.toggleShuffle() }, tint = if (Player.shuffle) MaterialTheme.colorScheme.primary else dim)
+                IconPill(AI.Prev, { Player.previous() }, tint = white, box = 56.dp, size = 30.dp)
+                Box(
+                    Modifier.size(76.dp).shadow(18.dp, CircleShape, ambientColor = white, spotColor = MaterialTheme.colorScheme.primary).clip(CircleShape).background(white).pressable { Player.toggle() },
+                    contentAlignment = Alignment.Center,
+                ) { AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = Color.Black, size = 34.dp) }
+                IconPill(AI.Next, { Player.next() }, tint = white, box = 56.dp, size = 30.dp)
+                IconPill(if (Player.repeat == M3Player.REPEAT_MODE_ONE) AI.RepeatOne else AI.Repeat, { Player.cycleRepeat() }, tint = if (Player.repeat != M3Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else dim)
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                IconButton({ showPane = !showPane }) {
-                    Icon(Icons.Rounded.Lyrics, null, tint = if (showPane) MaterialTheme.colorScheme.primary else dim)
-                }
-                IconButton({
+                IconPill(AI.Lyrics, { showPane = !showPane }, tint = if (showPane) MaterialTheme.colorScheme.primary else dim)
+                IconPill(AI.Translate, {
                     if (s.translateOn) scope.launch { Prefs.setTranslateOn(false) }
                     else if (s.translateAck) scope.launch { Prefs.setTranslateOn(true) } else askTranslate = true
-                }) { Icon(Icons.Rounded.Translate, null, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim) }
-                IconButton({ dialog = "playlist" }) { Icon(Icons.Rounded.PlaylistAdd, null, tint = dim) }
-                IconButton({ dialog = "sleep" }) {
-                    Icon(Icons.Rounded.Bedtime, null, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim)
-                }
-                IconButton({
+                }, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim)
+                IconPill(AI.AddList, { dialog = "playlist" }, tint = dim)
+                IconPill(AI.Moon, { dialog = "sleep" }, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim)
+                IconPill(AI.Eq, {
                     try {
                         ctx.startActivity(Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
                             putExtra(AudioEffect.EXTRA_PACKAGE_NAME, ctx.packageName)
@@ -201,8 +188,9 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                     } catch (_: Exception) {
                         Toast.makeText(ctx, tr0(ctx, "No system equalizer found", "لا يوجد معادل صوت في النظام"), Toast.LENGTH_SHORT).show()
                     }
-                }) { Icon(Icons.Rounded.GraphicEq, null, tint = dim) }
+                }, tint = dim)
             }
+        }
         }
     }
 

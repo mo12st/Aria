@@ -455,10 +455,8 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
                 Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                 Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
             }
-            IconButton({ Player.toggle() }) {
-                Icon(if (Player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(30.dp), tint = Color.White)
-            }
-            IconButton({ Player.next() }) { Icon(Icons.Rounded.SkipNext, null, tint = Color.White) }
+            IconPill(if (Player.isPlaying) AI.Pause else AI.Play, { Player.toggle() }, tint = Color.White, size = 24.dp)
+            IconPill(AI.Next, { Player.next() }, tint = Color.White, size = 22.dp)
         }
         LinearProgressIndicator(
             progress = { (pos.toFloat() / dur).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(2.dp).padding(horizontal = 0.dp),

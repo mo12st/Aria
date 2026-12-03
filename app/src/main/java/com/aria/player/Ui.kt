@@ -21,6 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Fill
@@ -148,5 +152,32 @@ fun FloatingNav(tab: Int, onSelect: (Int) -> Unit) {
                 Text(label, fontSize = 11.sp, color = fg, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false)
             }
         }
+    }
+}
+
+/** Thin custom seek bar with a growing thumb while dragging. */
+@Composable
+fun SeekBar(value: Float, max: Float, color: Color, onDrag: (Float) -> Unit, onDone: () -> Unit) {
+    var dragging by remember { mutableStateOf(false) }
+    val th by animateFloatAsState(if (dragging) 9f else 5f, tween(150), label = "thumb")
+    var w by remember { mutableFloatStateOf(1f) }
+    Canvas(
+        Modifier.fillMaxWidth().height(32.dp)
+            .onSizeChanged { w = it.width.toFloat().coerceAtLeast(1f) }
+            .pointerInput(max) {
+                detectTapGestures { o -> onDrag((o.x / w).coerceIn(0f, 1f) * max); onDone() }
+            }
+            .pointerInput(max) {
+                detectHorizontalDragGestures(
+                    onDragStart = { o -> dragging = true; onDrag((o.x / w).coerceIn(0f, 1f) * max) },
+                    onDragEnd = { dragging = false; onDone() }, onDragCancel = { dragging = false; onDone() },
+                ) { change, _ -> onDrag((change.position.x / w).coerceIn(0f, 1f) * max) }
+            },
+    ) {
+        val cy = size.height / 2; val h = if (dragging) 6.dp.toPx() else 4.dp.toPx()
+        val frac = (value / max).coerceIn(0f, 1f)
+        drawRoundRect(color.copy(alpha = 0.22f), Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
+        drawRoundRect(color, Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width * frac, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
+        drawCircle(color, th.dp.toPx(), Offset(size.width * frac, cy))
     }
 }
