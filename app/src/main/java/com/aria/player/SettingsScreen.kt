@@ -70,6 +70,17 @@ private fun ChoiceRow(title: String, options: List<String>, selected: Int, onSel
 fun SettingsScreen(s: Settings, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
+    var askOnline by remember { mutableStateOf(false) }
+    if (askOnline) AlertDialog(
+        onDismissRequest = { askOnline = false },
+        title = { Text(tr("Use the online translator?", "استخدام المترجم عبر الإنترنت؟", "تستخدم المترجم أونلاين؟")) },
+        text = { Text(tr(
+            "Lyrics text (not audio, not your file names) is sent to MyMemory (mymemory.translated.net) over the internet. It is free with a limit of 5000 characters per day, and usually reads more naturally than the offline engine because it translates a few lines at a time. Results are cached on your phone. Machine translation can still be wrong.",
+            "يتم إرسال نص الكلمات (وليس الصوت ولا أسماء ملفاتك) إلى MyMemory (mymemory.translated.net) عبر الإنترنت. الخدمة مجانية بحد 5000 حرف يوميا، وغالبا تبدو أكثر طبيعية من المحرك دون إنترنت لأنها تترجم عدة أسطر معا. تُحفظ النتائج على هاتفك. قد تبقى الترجمة الآلية خاطئة.",
+            "نص الكلمات (مش الصوت ولا أسماء ملفاتك) بيتبعت لـ MyMemory (mymemory.translated.net) عبر النت. مجاني بحد 5000 حرف في اليوم، وغالبا بيطلع أطبع من المحرك الأوفلاين لأنه بيترجم كام سطر مع بعض. النتايج بتتحفظ على موبايلك. الترجمة الآلية ممكن تبقى غلط برضه.")) },
+        confirmButton = { TextButton({ askOnline = false; scope.launch { Prefs.setTranslateOnlineAck(true); Prefs.setTranslateProvider(1) } }) { Text(tr("Use online", "استخدم الإنترنت", "استخدم أونلاين")) } },
+        dismissButton = { TextButton({ askOnline = false }) { Text(tr("Cancel", "إلغاء", "إلغاء")) } },
+    )
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
@@ -136,7 +147,10 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
                 SwitchRow(tr("Show lyrics in player", "عرض الكلمات في المشغل"), null, s.showLyrics) { scope.launch { Prefs.setShowLyrics(it) } }
                 SwitchRow(tr("Highlight current line", "تمييز السطر الحالي"), tr("Follows the song when the lyrics have timestamps", "يتبع الأغنية عند وجود توقيت"), s.lyricsSync) { scope.launch { Prefs.setLyricsSync(it) } }
                 SwitchRow(tr("Find lyrics online automatically", "البحث عن الكلمات تلقائيا"), tr("Uses LRCLIB when none are found locally. Results are saved for offline use.", "يستخدم LRCLIB عند عدم وجودها محليا. تُحفظ النتائج للاستخدام دون إنترنت."), s.lyricsAuto) { scope.launch { Prefs.setLyricsAuto(it) } }
-                SwitchRow(tr("Translate lyrics", "ترجمة الكلمات", "ترجمة الكلمات"), tr("Machine translation on your device (ML Kit), shown under each line. Also a button in the player.", "ترجمة آلية على جهازك (ML Kit) تظهر تحت كل سطر. وهناك زر في المشغل.", "ترجمة آلية على موبايلك (ML Kit) تحت كل سطر. وفيه زرار في المشغل."), s.translateOn) { scope.launch { Prefs.setTranslateAck(true); Prefs.setTranslateOn(it) } }
+                SwitchRow(tr("Translate lyrics", "ترجمة الكلمات", "ترجمة الكلمات"), tr("Machine translation shown under each line (engine below). Also a button in the player.", "ترجمة آلية على جهازك (ML Kit) تظهر تحت كل سطر. وهناك زر في المشغل.", "ترجمة آلية على موبايلك (ML Kit) تحت كل سطر. وفيه زرار في المشغل."), s.translateOn) { scope.launch { Prefs.setTranslateAck(true); Prefs.setTranslateOn(it) } }
+                ChoiceRow(tr("Translation engine", "محرك الترجمة", "محرك الترجمة"), listOf("ML Kit (" + tr("offline", "دون إنترنت", "أوفلاين") + ")", "MyMemory (" + tr("online", "عبر الإنترنت", "أونلاين") + ")"), s.translateProvider) { i ->
+                    if (i == 1 && !s.translateOnlineAck) askOnline = true else scope.launch { Prefs.setTranslateProvider(i) }
+                }
                 ChoiceRow(tr("Translate into", "الترجمة إلى", "الترجمة إلى"), Translator.targets.map { it.second }, Translator.targets.indexOfFirst { it.first == s.translateLang }.coerceAtLeast(0)) { scope.launch { Prefs.setTranslateLang(Translator.targets[it].first) } }
                 SliderRow(tr("Lyrics text size", "حجم خط الكلمات"), s.lyricsSize.toFloat(), 14f..40f, 25, { "${it.toInt()} sp" }) { scope.launch { Prefs.setLyricsSize(it.toInt()) } }
                 ListItem(

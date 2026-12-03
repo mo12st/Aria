@@ -113,7 +113,7 @@ fun Root(s: Settings) {
             bottomBar = {
                 Column(Modifier.background(look?.bar?.takeIf { it != Color.Transparent } ?: MaterialTheme.colorScheme.background).retroDecor(if (look?.retro == 2) look else null)) {
                     MiniPlayer(s) { showNow = true }
-                    AriaNavBar(tab) { tab = it; detail = null }
+                    FloatingNav(tab) { tab = it; detail = null }
                 }
             },
         ) { pad ->

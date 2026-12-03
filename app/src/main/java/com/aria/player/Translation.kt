@@ -62,14 +62,78 @@ object MlKitProvider : TranslationProvider {
             val out = ArrayList<String>(lines.size)
             val total = lines.count { it.isNotBlank() }
             var done = 0
-            for (l in lines) {
-                if (l.isBlank()) { out.add(""); continue }
-                out.add(tr.translate(l).await())
-                done++
-                if (done % 4 == 0) report(TransState.Working(2, done, total))
+            // Translate stanza by stanza so each request has context. If the line count changes, fall back to line by line for that stanza.
+            val groups = ArrayList<MutableList<Int>>()
+            var cur = ArrayList<Int>()
+            lines.forEachIndexed { i, l -> if (l.isBlank()) { if (cur.isNotEmpty()) { groups.add(cur); cur = ArrayList() } } else cur.add(i) }
+            if (cur.isNotEmpty()) groups.add(cur)
+            val res = Array(lines.size) { "" }
+            for (g in groups) {
+                val joined = g.joinToString("\n") { lines[it].replace("\n", " ") }
+                val parts = try { tr.translate(joined).await().split("\n").map { it.trim() } } catch (e: Exception) { emptyList() }
+                if (parts.size == g.size && parts.none { it.isBlank() }) g.forEachIndexed { k, i -> res[i] = parts[k] }
+                else g.forEach { i -> res[i] = tr.translate(lines[i]).await() }
+                done += g.size
+                report(TransState.Working(2, done, total))
             }
-            return out
+            return res.toList()
         } finally { tr.close() }
+    }
+}
+
+/** Online translation with MyMemory (api.mymemory.translated.net). Text is sent to that service. Free anonymous quota: 5000 characters per day. */
+object MyMemoryProvider : TranslationProvider {
+    override val name = "MyMemory (online)"
+
+    private fun get(q: String, pair: String): JSONObject {
+        val url = java.net.URL("https://api.mymemory.translated.net/get?q=" + java.net.URLEncoder.encode(q, "UTF-8") + "&langpair=" + java.net.URLEncoder.encode(pair, "UTF-8"))
+        val c = url.openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 12000; c.readTimeout = 20000
+        c.setRequestProperty("User-Agent", "Bocchi/0.2.6 (local music player)")
+        try {
+            val body = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().readText()
+            return JSONObject(body)
+        } finally { c.disconnect() }
+    }
+
+    private fun clean(s: String) = android.text.Html.fromHtml(s, android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim()
+
+    override suspend fun translate(lines: List<String>, targetTag: String, report: (TransState) -> Unit): List<String>? {
+        report(TransState.Working(0, 0, 0))
+        val text = lines.filter { it.isNotBlank() }.joinToString("\n").take(900)
+        if (text.isBlank()) throw TransException(3, "No text")
+        val list = LanguageIdentification.getClient(com.google.mlkit.nl.languageid.LanguageIdentificationOptions.Builder().setConfidenceThreshold(0.25f).build()).identifyPossibleLanguages(text).await()
+        val src = (list.firstOrNull { it.languageTag != "und" } ?: throw TransException(3, "Could not detect the language")).languageTag
+        if (src == targetTag) return null
+        val pair = "$src|$targetTag"
+        // Batch lines into requests of at most 450 UTF-8 bytes (API limit is 500) so each request carries context.
+        val idx = lines.indices.filter { lines[it].isNotBlank() }
+        val batches = ArrayList<List<Int>>()
+        var cur = ArrayList<Int>(); var bytes = 0
+        for (i in idx) {
+            val b = lines[i].toByteArray().size + 1
+            if (cur.isNotEmpty() && bytes + b > 450) { batches.add(cur); cur = ArrayList(); bytes = 0 }
+            cur.add(i); bytes += b
+        }
+        if (cur.isNotEmpty()) batches.add(cur)
+        val res = Array(lines.size) { "" }
+        var done = 0
+        suspend fun one(q: String): String {
+            val o = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { get(q, pair) } catch (e: java.io.IOException) { throw TransException(5, e.message ?: "network") } }
+            val st = o.optString("responseStatus")
+            if (st == "429" || o.optBoolean("quotaFinished") || o.optString("responseDetails").contains("QUOTA", true)) throw TransException(4, "daily quota")
+            if (st != "200") throw TransException(0, o.optString("responseDetails", "error " + st))
+            return clean(o.getJSONObject("responseData").getString("translatedText"))
+        }
+        for (b in batches) {
+            val joined = b.joinToString("\n") { lines[it].replace("\n", " ") }
+            val parts = one(joined).split("\n").map { it.trim() }
+            if (parts.size == b.size && parts.none { it.isBlank() }) b.forEachIndexed { k, i -> res[i] = parts[k] }
+            else b.forEach { i -> res[i] = one(lines[i]) }
+            done += b.size
+            report(TransState.Working(2, done, idx.size))
+        }
+        return res.toList()
     }
 }
 
@@ -82,7 +146,7 @@ sealed class TransState {
 }
 
 object Translator {
-    var provider: TranslationProvider = MlKitProvider
+    fun provider(id: Int): TranslationProvider = if (id == 1) MyMemoryProvider else MlKitProvider
 
     val targets = listOf(
         "ar" to "العربية", "en" to "English", "fr" to "Français", "es" to "Español",
@@ -91,7 +155,8 @@ object Translator {
 
     private fun file(ctx: Context, s: Song, tag: String) = File(File(ctx.filesDir, "translations").apply { mkdirs() }, "${s.id}_$tag.json")
 
-    suspend fun get(ctx: Context, s: Song, lyrics: Lyrics, tag: String, report: (TransState) -> Unit): TransState {
+    suspend fun get(ctx: Context, s: Song, lyrics: Lyrics, tag: String, providerId: Int, report: (TransState) -> Unit): TransState {
+        val provider = provider(providerId)
         val texts = lyrics.lines.map { it.text }
         val hash = texts.joinToString("\n").hashCode()
         val f = file(ctx, s, tag)

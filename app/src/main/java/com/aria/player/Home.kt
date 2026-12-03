@@ -42,7 +42,11 @@ fun fmt(ms: Long): String {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, Modifier.padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 4.dp, height = 20.dp).clip(RoundedCornerShape(2.dp)).background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)))))
+        Spacer(Modifier.width(10.dp))
+        Text(text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+    }
 }
 
 @Composable
@@ -109,19 +113,19 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 Column {
                     Text(greeting(), Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(tr("All", "الكل", "الكل"), tr("Music", "الموسيقى", "الأغاني"), tr("Playlists", "القوائم", "القوائم")).forEachIndexed { i, n ->
-                            FilterChip(chip == i, { chip = i }, label = { Text(n, maxLines = 1, softWrap = false) }, shape = RoundedCornerShape(50))
+                        listOf(tr("All", "الكل", "الكل") to 0, tr("Playlists", "القوائم", "القوائم") to 2, tr("Songs", "الأغاني", "الأغاني") to 1).forEach { (n, v) ->
+                            Pill(n, chip == v) { chip = v }
                         }
                     }
                     Spacer(Modifier.height(6.dp))
                     // quick access tiles, two per row
-                    quick.chunked(2).forEach { row ->
+                    if (chip == 0) quick.chunked(2).forEach { row ->
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { song ->
                                 Row(
                                     Modifier.weight(1f).height(56.dp).clip(MaterialTheme.shapes.small)
                                         .background(MaterialTheme.colorScheme.surfaceVariant).retroDecor(LocalLook.current, MaterialTheme.shapes.small)
-                                        .clickable { Player.play(quick, quick.indexOf(song)) },
+                                        .pressable { Player.play(quick, quick.indexOf(song)) },
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Artwork(song, Modifier.size(56.dp), 128, false)
@@ -135,8 +139,8 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
-        if (chip != 2) item { SectionTitle(tr("Recently added", "أضيف حديثا", "اتضاف جديد")) }
-        if (chip != 2) item { SongRow(newest, s, null) }
+        if (chip == 0) item { SectionTitle(tr("Recently added", "أضيف حديثا", "اتضاف جديد")) }
+        if (chip == 0) item { SongRow(newest, s, null) }
         if (mixes.isNotEmpty() && chip != 1) {
             item { SectionTitle(tr("Made for you", "مختارة لك", "متظبطة ليك")) }
             item {
@@ -145,12 +149,12 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
-        if (recent.isNotEmpty() && chip != 2) {
+        if (recent.isNotEmpty() && chip == 0) {
             item { SectionTitle(tr("Jump back in", "كمّل من حيث توقفت", "كمّل من اللي وقفت عنده")) }
             item { SongRow(recent, s, null) }
         }
-        if (chip != 2) item { SectionTitle(tr("Your most played", "الأكثر استماعا", "أكتر حاجة بتسمعها")) }
-        if (chip != 2) item {
+        if (chip == 0) item { SectionTitle(tr("Your most played", "الأكثر استماعا", "أكتر حاجة بتسمعها")) }
+        if (chip == 0) item {
             if (most.isEmpty()) Text(
                 tr("Play a few songs and your favorites will show up here.", "شغّل بعض الأغاني وستظهر مفضلاتك هنا.", "شغّل كام أغنية وهتلاقي المفضلة بتاعتك هنا."),
                 Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -204,7 +208,7 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                         .clip(RoundedCornerShape(14.dp))
                         .background(if (playing) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
                         .retroDecor(LocalLook.current, RoundedCornerShape(14.dp))
-                        .clickable { Player.play(sortedAll, i) }.padding(8.dp),
+                        .pressable { Player.play(sortedAll, i) }.padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (s.artInLists) { Artwork(song, Modifier.size(52.dp), 128, s.roundArt); Spacer(Modifier.width(12.dp)) }
@@ -229,7 +233,7 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
 private fun SongRow(list: List<Song>, s: Settings, rank: Boolean?) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         itemsIndexed(list) { i, song ->
-            Column(Modifier.width(144.dp).clip(RoundedCornerShape(10.dp)).clickable { Player.play(list, i) }) {
+            Column(Modifier.width(144.dp).clip(RoundedCornerShape(10.dp)).pressable { Player.play(list, i) }) {
                 Box {
                     Artwork(song, Modifier.size(144.dp), 400, s.roundArt)
                     if (rank == true) {
@@ -252,7 +256,7 @@ private fun SongRow(list: List<Song>, s: Settings, rank: Boolean?) {
 
 @Composable
 private fun MixCard(c: Shelf, s: Settings, onClick: () -> Unit) {
-    Column(Modifier.width(160.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+    Column(Modifier.width(160.dp).clip(RoundedCornerShape(12.dp)).pressable(onClick)) {
         Box(Modifier.size(160.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(c.c1, c.c2)))) {
             Artwork(c.songs.first(), Modifier.align(Alignment.BottomEnd).padding(10.dp).size(64.dp), 200, true)
             Text(c.title, Modifier.padding(12.dp).align(Alignment.TopStart).fillMaxWidth(0.85f), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 21.sp, maxLines = 3)
