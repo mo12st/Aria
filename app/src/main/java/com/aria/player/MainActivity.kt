@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val loaded by Prefs.settings.collectAsState(initial = null)
             val s = loaded
+            LaunchedEffect(Unit) { Prefs.migrateV2() }
             if (s != null) {
                 LaunchedEffect(s.language) {
                     val cur = AppCompatDelegate.getApplicationLocales().toLanguageTags()

@@ -99,6 +99,11 @@ object Prefs {
     suspend fun edit(block: (MutablePreferences) -> Unit) { ctx.ds.edit { block(it) } }
 
     suspend fun setTheme(v: Int) = edit { it[THEME] = v }
+    /** One-time upgrade to the v2 look: old looks, dynamic color and old accent indexes would hide it. */
+    suspend fun migrateV2() = edit {
+        val k = booleanPreferencesKey("v2migrated")
+        if (it[k] != true) { it[k] = true; it[LOOK] = "streamline"; it[ACC] = 0; it[DYN] = false; it[AMOLED] = false; it[THEME] = 2 }
+    }
     suspend fun setAmoled(v: Boolean) = edit { it[AMOLED] = v }
     suspend fun setDynamic(v: Boolean) = edit { it[DYN] = v }
     suspend fun setAccent(v: Int) = edit { it[ACC] = v }
