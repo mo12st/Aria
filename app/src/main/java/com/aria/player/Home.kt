@@ -246,7 +246,7 @@ fun HomeTab(s: Settings, onProfile: () -> Unit = {}, onOpen: (Shelf) -> Unit) {
                     ) {
                         if (s.artInLists) { Artwork(song, Modifier.size(52.dp), 128, s.roundArt); Spacer(Modifier.width(12.dp)) }
                         Column(Modifier.weight(1f)) {
-                            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.1).sp,
                                 color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
                             Text("${song.artist} · ${song.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
