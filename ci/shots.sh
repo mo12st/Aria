@@ -55,8 +55,9 @@ adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell am force-stop com.aria.player
 adb shell am start -n com.aria.player/.MainActivity
 sleep 14; adb exec-out screencap -p > shots/16_restore_after_kill.png
-for l in midnight rose mocha mint sunset; do
+for l in ink paper midnight rose mocha mint sunset; do
   shot look_$l --ei aria_tab 0 --ez aria_play true --es aria_look $l
 done
-shot look_midnight_now --ez aria_play true --ez aria_now true --es aria_look midnight
+shot look_ink_now --ez aria_play true --ez aria_now true --es aria_look ink
+shot look_paper_now --ez aria_play true --ez aria_now true --es aria_look paper
 ls -la shots
