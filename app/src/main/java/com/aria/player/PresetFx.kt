@@ -81,10 +81,9 @@ private class Allpass(val n: Int, val g: Float) {
 
 /** One moving sound source: pans with interaural level and time difference, darkens when behind. */
 private class Voice(private val sr: Int) {
-    private val voiceA = Voice(sr); private val voiceB = Voice(sr); private val voiceC = Voice(sr)
-    private val splitLow = arrayOf(Biquad.lowpass(250f, sr), Biquad.lowpass(250f, sr))
-    private val decor = Allpass(max(8, (sr * 0.0031f).toInt()), 0.6f)
-    private val preDelay = FloatArray((sr * 0.03f).toInt() + 2); private var pdPos = 0
+    private val delayLen = 64
+    private val dl = FloatArray(delayLen); private val dr = FloatArray(delayLen); private var dpos = 0
+    private var lpL = 0f; private var lpR = 0f
     var outL = 0f; var outR = 0f
     private fun tap(buf: FloatArray, d: Float): Float {
         val i0 = (dpos - d.toInt() + delayLen) % delayLen
@@ -117,9 +116,10 @@ class PresetDsp(private val sr: Int, val mode: Int, val d8: Int = 1) {
     private val wet: Float; private val dry: Float
     // 8D state
     private var t = 0L
-    private val delayLen = 64
-    private val dl = FloatArray(delayLen); private val dr = FloatArray(delayLen); private var dpos = 0
-    private var lpL = 0f; private var lpR = 0f
+    private val voiceA = Voice(sr); private val voiceB = Voice(sr); private val voiceC = Voice(sr)
+    private val splitLow = arrayOf(Biquad.lowpass(250f, sr), Biquad.lowpass(250f, sr))
+    private val decor = Allpass(max(8, (sr * 0.0031f).toInt()), 0.6f)
+    private val preDelay = FloatArray((sr * 0.03f).toInt() + 2); private var pdPos = 0
     /** 0..1 blend between the original and the processed sound. */
     @Volatile var intensity = 1f
     // Underwater wobble
