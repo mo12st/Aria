@@ -15,8 +15,8 @@
     <application
         android:name=".AriaApp"
         android:label="@string/app_name"
-        android:icon="@mipmap/ic_aria_vinyl_bocchi"
-        android:roundIcon="@mipmap/ic_aria_vinyl_bocchi"
+        android:icon="@mipmap/ic_aria_vinyl_ring"
+        android:roundIcon="@mipmap/ic_aria_vinyl_ring"
         android:supportsRtl="true"
         android:allowBackup="true"
         android:theme="@style/Theme.Aria">
@@ -28,7 +28,31 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
         </provider>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"/>
-        <activity-alias android:name=".icon.VinylBocchi" android:enabled="true" android:exported="true"
+        <activity-alias android:name=".icon.VinylRing" android:enabled="true" android:exported="true"
+            android:icon="@mipmap/ic_aria_vinyl_ring" android:roundIcon="@mipmap/ic_aria_vinyl_ring"
+            android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.VinylRingFill" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_aria_vinyl_ringfill" android:roundIcon="@mipmap/ic_aria_vinyl_ringfill"
+            android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.VinylRingLight" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_aria_vinyl_ringlight" android:roundIcon="@mipmap/ic_aria_vinyl_ringlight"
+            android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.VinylBocchi" android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_aria_vinyl_bocchi" android:roundIcon="@mipmap/ic_aria_vinyl_bocchi"
             android:label="@string/app_name" android:targetActivity=".MainActivity">
             <intent-filter>

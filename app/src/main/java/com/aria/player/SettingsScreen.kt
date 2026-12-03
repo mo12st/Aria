@@ -3,6 +3,8 @@ package com.aria.player
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.border
@@ -161,7 +163,7 @@ if (!lab) item { SectionCard(q, tr("Appearance", "المظهر"), AI.Moon, "look
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                     Text(tr("App icon", "أيقونة التطبيق"))
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AppIcons.variants.forEach { v ->
                             val d = AppIcons.drawables.getValue(v)
                             Box(

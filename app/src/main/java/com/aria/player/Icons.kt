@@ -5,8 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 object AppIcons {
-    val variants = listOf("Bocchi", "Gold", "Crimson", "Teal", "Silver", "Light")
+    val variants = listOf("Ring", "RingFill", "RingLight", "Bocchi", "Gold", "Crimson", "Teal", "Silver", "Light")
     val drawables = mapOf(
+        "Ring" to (R.drawable.ic_aria_vinyl_ring_background to R.drawable.ic_aria_vinyl_ring_foreground),
+        "RingFill" to (R.drawable.ic_aria_vinyl_ringfill_background to R.drawable.ic_aria_vinyl_ringfill_foreground),
+        "RingLight" to (R.drawable.ic_aria_vinyl_ringlight_background to R.drawable.ic_aria_vinyl_ringlight_foreground),
         "Bocchi" to (R.drawable.ic_aria_vinyl_bocchi_background to R.drawable.ic_aria_vinyl_bocchi_foreground),
         "Gold" to (R.drawable.ic_aria_vinyl_gold_background to R.drawable.ic_aria_vinyl_gold_foreground),
         "Crimson" to (R.drawable.ic_aria_vinyl_crimson_background to R.drawable.ic_aria_vinyl_crimson_foreground),
@@ -20,8 +23,16 @@ object AppIcons {
     fun current(ctx: Context): String = variants.firstOrNull {
         val st = ctx.packageManager.getComponentEnabledSetting(cn(ctx, it))
         st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-            (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && it == "Bocchi")
-    } ?: "Bocchi"
+            (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && it == "Ring")
+    } ?: "Ring"
+
+    /** One time: the ring mark becomes the launcher icon for existing installs; the vinyl stays as an option. */
+    fun ensureRingDefault(ctx: Context) {
+        val sp = ctx.getSharedPreferences("icons", Context.MODE_PRIVATE)
+        if (sp.getBoolean("ring_default", false)) return
+        sp.edit().putBoolean("ring_default", true).apply()
+        set(ctx, "Ring")
+    }
 
     fun set(ctx: Context, selected: String) {
         val pm = ctx.packageManager
