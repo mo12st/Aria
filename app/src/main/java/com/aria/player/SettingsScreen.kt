@@ -173,6 +173,8 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
                 TextButton({ scope.launch { Prefs.setExcluded(DEFAULT_EXCLUDED) } }, Modifier.padding(horizontal = 12.dp)) { Text(tr("Reset to defaults", "استعادة الافتراضي", "رجّع الافتراضي")) }
                 SliderRow(tr("Ignore tracks shorter than", "تجاهل المقاطع الأقصر من"), s.minLenSec.toFloat(), 0f..120f, 11, { "${it.toInt()} s" }) { scope.launch { Prefs.setMinLen(it.toInt()) } }
 
+                Section(tr("Updates", "التحديثات", "التحديثات"))
+                UpdateRow()
                 Section(tr("About", "حول"))
                 ListItem(
                     headlineContent = { Text(tr("Bocchi", "بوتشي", "بوتشي") + " 0.2.4") },
@@ -208,5 +210,40 @@ private fun LookCard(s: Settings, id: String, onPick: () -> Unit) {
         }
         Text(tr(look.en, look.ar, look.eg), Modifier.padding(top = 6.dp), fontSize = 12.sp, maxLines = 1, softWrap = false,
             fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+    }
+}
+
+@Composable
+private fun UpdateRow() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val st = Updater.state
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Text(tr("Current version", "الإصدار الحالي", "الإصدار الحالي") + ": " + Updater.currentVersion(ctx))
+        Spacer(Modifier.height(8.dp))
+        when (st) {
+            is UpdateState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)); Text(tr("Checking…", "جارٍ التحقق…", "بشوف…")) }
+            is UpdateState.UpToDate -> Text(tr("You have the latest version.", "لديك أحدث إصدار.", "معاك آخر إصدار."), color = MaterialTheme.colorScheme.primary)
+            is UpdateState.Available -> {
+                Text(tr("Version ${st.version} is available", "الإصدار ${st.version} متاح", "الإصدار ${st.version} متاح"), fontWeight = FontWeight.Bold)
+                if (st.notes.isNotBlank()) Text(st.notes, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+                Text(if (st.sha256 != null) tr("Checksum published: will be verified.", "تم نشر بصمة الملف وسيتم التحقق منها.", "في بصمة للملف وهتتأكد منها.") else tr("No checksum published for this release.", "لا توجد بصمة منشورة لهذا الإصدار.", "مفيش بصمة منشورة للإصدار ده."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button({ scope.launch { Updater.download(ctx, st) } }, Modifier.padding(top = 8.dp)) { Text(tr("Download", "تنزيل", "نزّل"), maxLines = 1, softWrap = false) }
+            }
+            is UpdateState.Downloading -> {
+                val p = if (st.total > 0) (st.done.toFloat() / st.total).coerceIn(0f, 1f) else 0f
+                Text(tr("Downloading ${st.version}… ${(p * 100).toInt()}%", "جارٍ تنزيل ${st.version}… ${(p * 100).toInt()}%", "بنزّل ${st.version}… ${(p * 100).toInt()}%"))
+                LinearProgressIndicator({ p }, Modifier.fillMaxWidth().padding(top = 8.dp))
+            }
+            is UpdateState.Ready -> {
+                Text(if (st.verified) tr("Downloaded and verified.", "تم التنزيل والتحقق.", "اتنزّل واتأكدنا منه.") else tr("Downloaded (no checksum to verify).", "تم التنزيل (دون بصمة للتحقق).", "اتنزّل (من غير بصمة نتأكد منها)."))
+                Button({ if (!Updater.install(ctx, st.file)) android.widget.Toast.makeText(ctx, tr0(ctx, "Allow installs from Bocchi, then press Install again", "اسمح بالتثبيت من بوتشي ثم اضغط تثبيت مرة أخرى"), android.widget.Toast.LENGTH_LONG).show() }, Modifier.padding(top = 8.dp)) { Text(tr("Install", "تثبيت", "ثبّت"), maxLines = 1, softWrap = false) }
+            }
+            is UpdateState.Error -> Text(tr("Update failed: ${st.msg}", "فشل التحديث: ${st.msg}", "التحديث فشل: ${st.msg}"), color = MaterialTheme.colorScheme.error)
+            else -> {}
+        }
+        if (st !is UpdateState.Checking && st !is UpdateState.Downloading)
+            FilledTonalButton({ scope.launch { Updater.check(ctx) } }, Modifier.padding(top = 8.dp)) { Text(tr("Check for updates", "التحقق من التحديثات", "شوف في تحديث"), maxLines = 1, softWrap = false) }
+        Text(tr("Updates come from the GitHub releases of mo12st/Aria. Android asks you to confirm the install.", "التحديثات من إصدارات GitHub للمستودع mo12st/Aria. سيطلب منك أندرويد تأكيد التثبيت.", "التحديثات من إصدارات GitHub بتاعة mo12st/Aria. أندرويد هيطلب منك تأكد التثبيت."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
     }
 }
