@@ -70,6 +70,7 @@ object Prefs {
     private val UNPLUG = booleanPreferencesKey("unplug"); private val LYFOLD = stringPreferencesKey("lyfolder")
     private val GRID = intPreferencesKey("grid")
     private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track"); private val LOOK = stringPreferencesKey("look"); private val EXCL = stringPreferencesKey("excl"); private val HID = booleanPreferencesKey("hid"); private val HSORT = intPreferencesKey("hsort"); private val TRPROV = intPreferencesKey("trprov"); private val TRONL = booleanPreferencesKey("tronl"); private val PNAME = stringPreferencesKey("pname"); private val PPHOTO = stringPreferencesKey("pphoto"); private val PLON = stringPreferencesKey("plon"); private val TRFIRST = booleanPreferencesKey("trfirst")
+    private val EQON = booleanPreferencesKey("eqon"); private val EQPRESET = intPreferencesKey("eqpreset"); private val EQBANDS = stringPreferencesKey("eqbands"); private val NORM = booleanPreferencesKey("norm"); private val NORMGAIN = intPreferencesKey("normgain")
 
     val settings: Flow<Settings> get() = ctx.ds.data.map { p ->
         val d = Settings()
