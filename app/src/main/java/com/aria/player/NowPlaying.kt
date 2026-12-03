@@ -99,6 +99,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint, Color(0xFF0B0B0F))))) {
+        if (showPane) LivingBackground(song, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClose) { Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(32.dp), tint = white) }

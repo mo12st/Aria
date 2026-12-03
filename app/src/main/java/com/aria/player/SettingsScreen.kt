@@ -8,6 +8,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -61,7 +65,7 @@ private fun ChoiceRow(title: String, options: List<String>, selected: Int, onSel
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(s: Settings, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -77,10 +81,17 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Section(tr("Appearance", "المظهر"))
-                ChoiceRow(tr("Theme", "السمة"), listOf(tr("System", "النظام"), tr("Light", "فاتح"), tr("Dark", "داكن")), s.themeMode) { scope.launch { Prefs.setTheme(it) } }
-                SwitchRow(tr("AMOLED black", "أسود AMOLED"), tr("Pure black background in dark theme", "خلفية سوداء تماما في السمة الداكنة"), s.amoled) { scope.launch { Prefs.setAmoled(it) } }
-                SwitchRow(tr("Dynamic colors", "ألوان ديناميكية"), tr("Use wallpaper colors (Android 12+)", "ألوان الخلفية (أندرويد 12+)"), s.dynamic) { scope.launch { Prefs.setDynamic(it) } }
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text(tr("Look", "الشكل", "الشكل"), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(LOOK_IDS.size) { i -> LookCard(s, LOOK_IDS[i]) { scope.launch { Prefs.setLook(LOOK_IDS[i]) } } }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (s.look == "streamline") {
+                    ChoiceRow(tr("Mode", "الوضع", "الوضع"), listOf(tr("System", "النظام"), tr("Light", "فاتح"), tr("Dark", "داكن")), s.themeMode) { scope.launch { Prefs.setTheme(it) } }
+                    SwitchRow(tr("AMOLED black", "أسود AMOLED"), tr("Pure black background in dark theme", "خلفية سوداء تماما في السمة الداكنة"), s.amoled) { scope.launch { Prefs.setAmoled(it) } }
+                }
+                if (s.look in LEGACY_LOOKS) SwitchRow(tr("Dynamic colors", "ألوان ديناميكية"), tr("Use wallpaper colors (Android 12+)", "ألوان الخلفية (أندرويد 12+)"), s.dynamic) { scope.launch { Prefs.setDynamic(it) } }
+                if (s.look in LEGACY_LOOKS) Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                     Text(tr("Accent color", "لون التمييز"))
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -148,15 +159,54 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
                     Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                 Section(tr("Library", "المكتبة"))
+                SwitchRow(tr("Show hidden items", "إظهار العناصر المخفية", "اظهر العناصر المخفية"), tr("Shows everything, including call recordings, voice notes and ringtones.", "يعرض كل شيء بما فيه تسجيلات المكالمات والملاحظات الصوتية والنغمات.", "بيعرض كل حاجة حتى تسجيلات المكالمات والملاحظات الصوتية والنغمات."), s.showHidden) { scope.launch { Prefs.setShowHidden(it) } }
+                var newEx by remember { mutableStateOf("") }
+                Text(tr("Excluded folders", "المجلدات المستبعدة", "المجلدات المستبعدة"), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                val exList = s.excluded.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    exList.forEach { f -> InputChip(false, { scope.launch { Prefs.setExcluded(exList.filter { it != f }.joinToString("\n")) } }, label = { Text(f, maxLines = 1, softWrap = false) }, trailingIcon = { Icon(Icons.Rounded.Close, null, Modifier.size(16.dp)) }) }
+                }
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(newEx, { newEx = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text(tr("Folder name", "اسم المجلد", "اسم المجلد")) })
+                    TextButton({ if (newEx.isNotBlank()) { scope.launch { Prefs.setExcluded((exList + newEx.trim()).joinToString("\n")) }; newEx = "" } }) { Text(tr("Add", "إضافة", "ضيف")) }
+                }
+                TextButton({ scope.launch { Prefs.setExcluded(DEFAULT_EXCLUDED) } }, Modifier.padding(horizontal = 12.dp)) { Text(tr("Reset to defaults", "استعادة الافتراضي", "رجّع الافتراضي")) }
                 SliderRow(tr("Ignore tracks shorter than", "تجاهل المقاطع الأقصر من"), s.minLenSec.toFloat(), 0f..120f, 11, { "${it.toInt()} s" }) { scope.launch { Prefs.setMinLen(it.toInt()) } }
 
                 Section(tr("About", "حول"))
                 ListItem(
-                    headlineContent = { Text("Aria 0.1.0") },
+                    headlineContent = { Text(tr("Butchy", "بوتشي", "بوتشي") + " 0.2.2") },
                     supportingContent = { Text(tr("Local music player. Online lyrics from LRCLIB (lrclib.net), a community lyrics database.", "مشغل موسيقى محلي. الكلمات من LRCLIB (lrclib.net)، قاعدة بيانات مجتمعية.")) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LookCard(s: Settings, id: String, onPick: () -> Unit) {
+    val look = resolveLook(s, id)
+    val sel = s.look == id
+    val c = look.scheme
+    Column(Modifier.width(104.dp).clickable(onClick = onPick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(104.dp, 150.dp).clip(RoundedCornerShape(14.dp))
+                .background(look.bg ?: androidx.compose.ui.graphics.SolidColor(c.background))
+                .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+        ) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (look.retro != 0) Box(Modifier.fillMaxWidth().height(8.dp).background(c.primary))
+                Box(Modifier.fillMaxWidth(0.6f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.onBackground.copy(alpha = 0.85f)))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    repeat(2) { Box(Modifier.weight(1f).height(26.dp).clip(look.shapes.small).background(c.surfaceVariant).retroDecor(look, look.shapes.small)) }
+                }
+                Box(Modifier.fillMaxWidth(0.85f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(c.onBackground.copy(alpha = 0.35f)))
+                Box(Modifier.fillMaxWidth(0.5f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(c.onBackground.copy(alpha = 0.35f)))
+            }
+            Box(Modifier.align(Alignment.BottomCenter).padding(8.dp).fillMaxWidth().height(22.dp).clip(look.shapes.small).background(c.primary.copy(alpha = 0.9f)))
+        }
+        Text(tr(look.en, look.ar, look.eg), Modifier.padding(top = 6.dp), fontSize = 12.sp, maxLines = 1, softWrap = false,
+            fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
     }
 }

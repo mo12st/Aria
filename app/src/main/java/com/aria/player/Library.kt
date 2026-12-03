@@ -18,7 +18,8 @@ object Library {
         private set
     val byId = HashMap<Long, Song>()
 
-    suspend fun refresh(minLenSec: Int) {
+    suspend fun refresh(minLenSec: Int, excluded: String = DEFAULT_EXCLUDED, showHidden: Boolean = false) {
+        val ex = excluded.lines().map { it.trim().lowercase() }.filter { it.isNotEmpty() }
         val list = withContext(Dispatchers.IO) {
             val out = ArrayList<Song>()
             val proj = arrayOf(
@@ -26,13 +27,15 @@ object Library {
                 MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION,
                 MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.DATE_ADDED,
             )
-            val sel = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?"
+            val sel = if (showHidden) "${MediaStore.Audio.Media.DURATION} >= ?" else "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?"
             try {
                 ctx.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, proj, sel,
-                    arrayOf((minLenSec * 1000L).toString()), null
+                    arrayOf((if (showHidden) 0L else minLenSec * 1000L).toString()), null
                 )?.use { c ->
                     while (c.moveToNext()) {
+                        val path = (c.getString(6) ?: "").lowercase()
+                        if (!showHidden && ex.any { k -> path.contains("/$k/") }) continue
                         out.add(
                             Song(
                                 c.getLong(0), c.getString(1) ?: "?", c.getString(2)?.takeIf { it != "<unknown>" } ?: "Unknown",

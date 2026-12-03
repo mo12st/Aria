@@ -62,7 +62,7 @@ fun Root(s: Settings) {
         }
         Player.connect()
     }
-    LaunchedEffect(perm, s.minLenSec) { if (perm) Library.refresh(s.minLenSec) }
+    LaunchedEffect(perm, s.minLenSec, s.excluded, s.showHidden) { if (perm) Library.refresh(s.minLenSec, s.excluded, s.showHidden) }
 
     val act = ctx as? android.app.Activity
     val ex = act?.intent
@@ -103,12 +103,15 @@ fun Root(s: Settings) {
     }
     BackHandler(showNow || detail != null || tab != 0) { if (showNow) showNow = false else if (detail != null) detail = null else tab = 0 }
 
-    Box(Modifier.fillMaxSize()) {
+    val look = LocalLook.current
+    Column(Modifier.fillMaxSize().then(if (look?.bg != null) Modifier.background(look.bg) else Modifier)) {
+    if (look != null && look.retro != 0) RetroTitleBar(look)
+    Box(Modifier.weight(1f).fillMaxWidth().then(if (look != null && look.retro != 0) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = if (look?.bg != null) Color.Transparent else MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+                Column(Modifier.background(look?.bar?.takeIf { it != Color.Transparent } ?: MaterialTheme.colorScheme.background).retroDecor(if (look?.retro == 2) look else null)) {
                     MiniPlayer(s) { showNow = true }
                     AriaNavBar(tab) { tab = it; detail = null }
                 }
@@ -118,7 +121,7 @@ fun Root(s: Settings) {
                 val d = detail
                 if (!perm) {
                     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(tr("Aria needs access to your music files.", "يحتاج أريا إلى الوصول لملفات الموسيقى.", "أريا محتاج يوصل لملفات الأغاني بتاعتك."), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Butchy needs access to your music files.", "يحتاج بوتشي إلى الوصول لملفات الموسيقى.", "بوتشي محتاج يوصل لملفات الأغاني بتاعتك."), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(16.dp))
                         Button({ launcher.launch(arrayOf(audioPerm())) }) { Text(tr("Allow access", "السماح بالوصول", "اسمح بالوصول")) }
                     }
@@ -135,5 +138,6 @@ fun Root(s: Settings) {
         AnimatedVisibility(showNow, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             NowPlaying(s) { showNow = false }
         }
+    }
     }
 }

@@ -103,8 +103,8 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { song ->
                                 Row(
-                                    Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(8.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    Modifier.weight(1f).height(56.dp).clip(MaterialTheme.shapes.small)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant).retroDecor(LocalLook.current, MaterialTheme.shapes.small)
                                         .clickable { Player.play(quick, quick.indexOf(song)) },
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -417,7 +417,7 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
 
 @Composable
 fun AriaNavBar(tab: Int, onSelect: (Int) -> Unit) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
+    NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
         val items = listOf(
             Triple(tr("Home", "الرئيسية", "الرئيسية"), Icons.Rounded.Home, 0),
             Triple(tr("Search", "بحث", "بحث"), Icons.Rounded.Search, 1),
