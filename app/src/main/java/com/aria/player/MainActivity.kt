@@ -121,7 +121,7 @@ fun Root(s: Settings) {
                 val d = detail
                 if (!perm) {
                     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(tr("Butchy needs access to your music files.", "يحتاج بوتشي إلى الوصول لملفات الموسيقى.", "بوتشي محتاج يوصل لملفات الأغاني بتاعتك."), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Bocchi needs access to your music files.", "يحتاج بوتشي إلى الوصول لملفات الموسيقى.", "بوتشي محتاج يوصل لملفات الأغاني بتاعتك."), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(16.dp))
                         Button({ launcher.launch(arrayOf(audioPerm())) }) { Text(tr("Allow access", "السماح بالوصول", "اسمح بالوصول")) }
                     }
@@ -135,7 +135,7 @@ fun Root(s: Settings) {
                 }
             }
         }
-        AnimatedVisibility(showNow, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+        androidx.compose.animation.AnimatedVisibility(showNow, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             NowPlaying(s) { showNow = false }
         }
     }

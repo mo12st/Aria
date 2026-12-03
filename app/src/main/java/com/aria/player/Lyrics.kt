@@ -125,7 +125,7 @@ data class LrcResult(val artist: String, val track: String, val album: String, v
 
 object LrcLib {
     private const val BASE = "https://lrclib.net"
-    private const val UA = "Butchy/0.2.2 (https://github.com/mo12st/Aria)"
+    private const val UA = "Bocchi/0.2.2 (https://github.com/mo12st/Aria)"
 
     private fun get(url: String): String? {
         val c = URL(url).openConnection() as HttpURLConnection

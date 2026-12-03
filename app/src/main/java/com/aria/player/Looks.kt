@@ -87,7 +87,7 @@ fun staticLook(id: String): Look? = when (id) {
             background = Color(0xFFC0C0C0), surface = Color(0xFFC0C0C0), surfaceVariant = Color(0xFFDFDFDF),
             onBackground = Color.Black, onSurface = Color.Black, onSurfaceVariant = Color(0xFF404040),
         ),
-        null, Color(0xFFC0C0C0), Shapes(RectangleShape, RectangleShape, RectangleShape, RectangleShape, RectangleShape), FontFamily.Monospace, 2)
+        null, Color(0xFFC0C0C0), Shapes(RoundedCornerShape(0.dp), RoundedCornerShape(0.dp), RoundedCornerShape(0.dp), RoundedCornerShape(0.dp), RoundedCornerShape(0.dp)), FontFamily.Monospace, 2)
     else -> null
 }
 
@@ -119,7 +119,7 @@ fun RetroTitleBar(look: Look) {
             Box(Modifier.size(5.dp).clip(CircleShape).background(if (glass) Color.White else Color(0xFF000080)).align(Alignment.Center))
         }
         Spacer(Modifier.width(8.dp))
-        Text("Butchy Player", Modifier.weight(1f), color = if (glass) Color(0xFF082B4F) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+        Text("Bocchi Player", Modifier.weight(1f), color = if (glass) Color(0xFF082B4F) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
             style = TextStyle(fontFamily = look.font))
         listOf("_", "□", "×").forEachIndexed { i, g ->
             Box(

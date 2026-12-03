@@ -175,7 +175,7 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
 
                 Section(tr("About", "حول"))
                 ListItem(
-                    headlineContent = { Text(tr("Butchy", "بوتشي", "بوتشي") + " 0.2.2") },
+                    headlineContent = { Text(tr("Bocchi", "بوتشي", "بوتشي") + " 0.2.2") },
                     supportingContent = { Text(tr("Local music player. Online lyrics from LRCLIB (lrclib.net), a community lyrics database.", "مشغل موسيقى محلي. الكلمات من LRCLIB (lrclib.net)، قاعدة بيانات مجتمعية.")) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                 )

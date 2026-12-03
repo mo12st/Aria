@@ -12,7 +12,7 @@ object Egyptian {
         "Allow access" to "اسمح بالوصول",
         "App icon" to "أيقونة التطبيق",
         "Appearance" to "الشكل",
-        "Butchy needs access to your music files." to "بوتشي محتاج يوصل لملفات الأغاني بتاعتك.",
+        "Bocchi needs access to your music files." to "بوتشي محتاج يوصل لملفات الأغاني بتاعتك.",
         "Artist" to "الفنان",
         "Artists" to "الفنانين",
         "Artwork in lists" to "صور الأغلفة في القوائم",
