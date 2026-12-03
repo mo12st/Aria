@@ -33,7 +33,7 @@ class Look(
 
 val LocalLook = staticCompositionLocalOf<Look?> { null }
 
-val LOOK_IDS = listOf("streamline", "daylight", "oled", "album", "sunset", "ocean", "forest", "neon", "aero", "win95")
+val LOOK_IDS = listOf("streamline", "daylight", "oled", "album", "sunset", "ocean", "forest", "midnight", "rose", "mocha", "mint", "neon", "aero", "win95")
 val LEGACY_LOOKS = setOf("streamline", "daylight", "oled")
 
 private fun Typography.withFont(f: FontFamily) = Typography(
@@ -69,6 +69,26 @@ fun staticLook(id: String): Look? = when (id) {
         dark(Color(0xFFB5E48C), Color(0xFF07140D), Color(0x26FFFFFF), Color(0x26FFFFFF), Color(0xFFEFF5E6), Color(0xFFB4C8A8), Color(0xFFD9ED92)),
         Brush.verticalGradient(listOf(Color(0xFF07140D), Color(0xFF14351F), Color(0xFF2A5B34))),
         Color(0x66051009), shapes(16))
+    "midnight" -> Look(id, "Midnight", "منتصف الليل", "نص الليل",
+        dark(Color(0xFF8AB4FF), Color(0xFF070B1A), Color(0x2EFFFFFF), Color(0x2EFFFFFF), Color(0xFFEAF0FF), Color(0xFF9DAAD0), Color(0xFFB69CFF)),
+        Brush.verticalGradient(listOf(Color(0xFF0B1030), Color(0xFF101A4A), Color(0xFF070B1A))),
+        Color(0x66070B1A), shapes(18))
+    "rose" -> Look(id, "Rose", "وردي", "روز",
+        dark(Color(0xFFFFB4C8), Color(0xFF1A0B12), Color(0x2EFFFFFF), Color(0x2EFFFFFF), Color(0xFFFFEEF3), Color(0xFFE0B3C0), Color(0xFFFF8FB1)),
+        Brush.verticalGradient(listOf(Color(0xFF4A1530), Color(0xFF2A0F1E), Color(0xFF1A0B12))),
+        Color(0x661A0B12), shapes(20))
+    "mocha" -> Look(id, "Mocha", "موكا", "موكا",
+        dark(Color(0xFFE6B98A), Color(0xFF120D0A), Color(0x2EFFFFFF), Color(0x2EFFFFFF), Color(0xFFF7EEE6), Color(0xFFC9B3A0), Color(0xFFD9A066)),
+        Brush.verticalGradient(listOf(Color(0xFF3B2618), Color(0xFF241812), Color(0xFF120D0A))),
+        Color(0x66120D0A), shapes(16))
+    "mint" -> Look(id, "Mint", "نعناع", "نعناع",
+        lightColorScheme(
+            primary = Color(0xFF0E9F6E), onPrimary = Color.White, secondary = Color(0xFF34C38F), tertiary = Color(0xFF34C38F),
+            background = Color(0xFFF2FBF6), surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFE3F4EA),
+            onBackground = Color(0xFF0F2A1E), onSurface = Color(0xFF0F2A1E), onSurfaceVariant = Color(0xFF4F6F5F),
+        ),
+        Brush.verticalGradient(listOf(Color(0xFFCFF3E0), Color(0xFFF2FBF6), Color(0xFFF2FBF6))),
+        Color(0xCCF2FBF6), shapes(18))
     "neon" -> Look(id, "Neon", "نيون", "نيون",
         dark(Color(0xFF00F0FF), Color(0xFF07000F), Color(0xFF14002A), Color(0xFF1F0840), Color(0xFFF6EEFF), Color(0xFFC09BFF), Color(0xFFFF2BD6)),
         Brush.verticalGradient(listOf(Color(0xFF07000F), Color(0xFF1A0036), Color(0xFF07000F))),

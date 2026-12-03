@@ -49,4 +49,8 @@ adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
 shot 09_home_light --ei aria_tab 0 --ei aria_theme 1
 shot 10_library_light --ei aria_tab 2 --ei aria_theme 1
 shot 11_playlist_light --es aria_open playlist --ei aria_theme 1
+for l in midnight rose mocha mint sunset; do
+  shot look_$l --ei aria_tab 0 --ez aria_play true --es aria_look $l
+done
+shot look_midnight_now --ez aria_play true --ez aria_now true --es aria_look midnight
 ls -la shots

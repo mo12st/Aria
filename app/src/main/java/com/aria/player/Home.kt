@@ -440,8 +440,11 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
     var pos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(song.id) { while (true) { pos = Player.position(); kotlinx.coroutines.delay(500) } }
     val dur = Player.durationMs.coerceAtLeast(1L)
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(tint).clickable(onClick = onOpen)
+    val shape = RoundedCornerShape(16.dp)
+    val deep = androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.45f)
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).shadow(10.dp, shape).clip(shape)
+            .background(Brush.horizontalGradient(listOf(tint, deep))).clickable(onClick = onOpen)
             .pointerInput(song.id) {
                 var dx = 0f
                 detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
@@ -449,19 +452,21 @@ fun MiniPlayer(s: Settings, onOpen: () -> Unit) {
                 }) { _, d -> dx += d }
             }
     ) {
-        Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(song, Modifier.size(44.dp), 128, s.roundArt)
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+        Row(Modifier.padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(song, Modifier.size(48.dp).shadow(6.dp, RoundedCornerShape(10.dp)), 128, s.roundArt)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Color.White.copy(alpha = 0.72f))
             }
-            IconPill(if (Player.isPlaying) AI.Pause else AI.Play, { Player.toggle() }, tint = Color.White, size = 24.dp)
+            LikeButton(song.id, Color.White, 22)
+            Box(Modifier.padding(horizontal = 4.dp).size(40.dp).clip(CircleShape).background(Color.White).clickable { Player.toggle() }, contentAlignment = Alignment.Center) {
+                AIcon(if (Player.isPlaying) AI.Pause else AI.Play, tint = Color(0xFF101014), size = 22.dp)
+            }
             IconPill(AI.Next, { Player.next() }, tint = Color.White, size = 22.dp)
         }
-        LinearProgressIndicator(
-            progress = { (pos.toFloat() / dur).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(2.dp).padding(horizontal = 0.dp),
-            color = Color.White, trackColor = Color.White.copy(alpha = 0.2f),
-        )
+        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 5.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f))) {
+            Box(Modifier.fillMaxWidth((pos.toFloat() / dur).coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
+        }
     }
 }
 
