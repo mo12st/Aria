@@ -9,11 +9,22 @@ android {
         applicationId = "com.aria.player"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.2.3"
+        versionCode = 6
+        versionName = "0.2.4"
+    }
+    val ksPath = System.getenv("KEYSTORE_PATH")
+    if (ksPath != null) {
+        signingConfigs.create("stable") {
+            storeFile = file(ksPath)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
     }
     buildTypes {
-        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") }
+        val stable = signingConfigs.findByName("stable")
+        release { isMinifyEnabled = false; signingConfig = stable ?: signingConfigs.getByName("debug") }
+        debug { if (stable != null) signingConfig = stable }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
