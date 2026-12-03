@@ -43,6 +43,31 @@ class PresetDspTest {
         assertTrue("max L/R $maxR", maxR > 2.0); assertTrue("min L/R $minR", minR < 0.5)
     }
 
+    @Test fun bassClubBoostsLowsOverMids() {
+        val low = level(Presets.BASS, 70.0); val mid = level(Presets.BASS, 1000.0)
+        assertTrue("low/mid ${low / mid}", low / mid > 2.5)
+    }
+
+    @Test fun vocalBoostLiftsPresenceBand() {
+        val v = level(Presets.VOCAL, 2800.0); val l = level(Presets.VOCAL, 100.0)
+        assertTrue("presence/low ${v / l}", v / l > 3)
+    }
+
+    @Test fun nightModeCompressesDynamics() {
+        val loud = level(Presets.NIGHT, 1000.0); val b = run(Presets.NIGHT, tone(1000.0, 1.0, 800.0)); val quiet = rms(b, 0, sr / 2, sr)
+        val inRatio = 8000.0 / 800.0; val outRatio = loud / quiet
+        assertTrue("out ratio $outRatio < in $inRatio", outRatio < inRatio * 0.7)
+    }
+
+    @Test fun vocalRemoverCancelsCenter() {
+        val b = run(Presets.KARAOKE, tone(1000.0, 1.0)); assertTrue(rms(b, 0, sr / 2, sr) < 50.0)
+    }
+
+    @Test fun intensityZeroIsDry() {
+        val a = tone(440.0, 0.3); val b = a.copyOf(); val d = PresetDsp(sr, Presets.RADIO); d.intensity = 0f; d.process(b, b.size / 2)
+        var maxd = 0f; for (i in a.indices) maxd = maxOf(maxd, kotlin.math.abs(a[i] - b[i])); assertTrue("diff $maxd", maxd < 1f)
+    }
+
     private fun tailEnergy(mode: Int): Double {
         val n = sr * 3; val b = FloatArray(n * 2); b[0] = 20000f; b[1] = 20000f
         run(mode, b)
