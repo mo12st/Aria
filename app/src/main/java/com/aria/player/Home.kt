@@ -265,7 +265,7 @@ private fun SongRow(list: List<Song>, s: Settings, rank: Boolean?) {
 
 @Composable
 private fun MixCard(c: Shelf, s: Settings, index: Int, onClick: () -> Unit) {
-    Column(Modifier.width(160.dp).clip(RoundedCornerShape(Radius.feature)).pressable(onClick)) {
+    Column(Modifier.width(160.dp).pressable(onClick)) {
         Box(Modifier.size(160.dp).clip(RoundedCornerShape(Radius.feature)).background(Brush.linearGradient(listOf(c.c1, c.c2)))) {
             Artwork(c.songs.first(), Modifier.fillMaxSize(), 400, false)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
@@ -361,7 +361,7 @@ fun SearchTab(s: Settings) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { Text(tr("Browse albums", "تصفح الألبومات", "تصفح الألبومات").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(albums.size) { i ->
                     val e = albums[i]
-                    Column(Modifier.clip(RoundedCornerShape(Radius.feature)).clickable { Player.play(e.value, 0) }) {
+                    Column(Modifier.clickable { Player.play(e.value, 0) }) {
                         Artwork(e.value.first(), Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Radius.feature)), 400, false)
                         Spacer(Modifier.height(Space.s))
                         Text(e.key, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
