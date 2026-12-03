@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,6 +55,7 @@ fun greeting(): String {
 
 @Composable
 fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
+    val ctx = LocalContext.current
     val all = Library.songs
     val ver = History.version
     val recent = remember(all, ver) { History.recent(12) }
@@ -133,7 +136,7 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                     items(artists.size) { i ->
                         val e = artists[i]
                         Column(Modifier.width(112.dp).clickable {
-                            onOpen(Shelf(e.key, tr("${e.value.size} songs", "${e.value.size} أغنية", "${e.value.size} أغنية"), e.value, Mixes.gradients[i % 6].first, Mixes.gradients[i % 6].second))
+                            onOpen(Shelf(e.key, songsLabel(ctx, e.value.size), e.value, Mixes.gradients[i % 6].first, Mixes.gradients[i % 6].second))
                         }, horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.size(112.dp).clip(CircleShape)) { Artwork(e.value.first(), Modifier.fillMaxSize(), 300, false) }
                             Spacer(Modifier.height(8.dp))
@@ -222,7 +225,7 @@ fun DetailScreen(s: Settings, c: Shelf, onBack: () -> Unit) {
         Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(c.c1.copy(alpha = 0.9f), Color.Transparent)))) {
             Column(Modifier.statusBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth()) {
-                    IconButton(onBack) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White) }
+                    IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White) }
                 }
                 Artwork(c.songs.first(), Modifier.size(200.dp).shadowCompat(), 500, s.roundArt)
                 Spacer(Modifier.height(16.dp))
@@ -280,6 +283,7 @@ fun SearchTab(s: Settings) {
 
 @Composable
 fun LibraryTab(s: Settings, onOpen: (Shelf) -> Unit) {
+    val ctx = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
     var sortMenu by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -342,7 +346,7 @@ fun LibraryTab(s: Settings, onOpen: (Shelf) -> Unit) {
                             supportingContent = { Text(tr("${e.value.size} songs", "${e.value.size} أغنية", "${e.value.size} أغنية")) },
                             leadingContent = { Box(Modifier.size(56.dp).clip(CircleShape)) { Artwork(e.value.first(), Modifier.fillMaxSize(), 128, false) } },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            modifier = Modifier.clickable { onOpen(Shelf(e.key, tr("${e.value.size} songs", "${e.value.size} أغنية", "${e.value.size} أغنية"), e.value, g.first, g.second)) },
+                            modifier = Modifier.clickable { onOpen(Shelf(e.key, songsLabel(ctx, e.value.size), e.value, g.first, g.second)) },
                         )
                     }
                 }
@@ -399,3 +403,5 @@ fun AriaNavBar(tab: Int, onSelect: (Int) -> Unit) {
         }
     }
 }
+
+fun songsLabel(ctx: android.content.Context, n: Int) = tr0(ctx, "$n songs", "$n أغنية")
