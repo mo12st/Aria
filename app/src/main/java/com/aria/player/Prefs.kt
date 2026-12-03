@@ -39,6 +39,7 @@ data class Settings(
     val look: String = "streamline",
     val excluded: String = DEFAULT_EXCLUDED,
     val showHidden: Boolean = false,
+    val homeSort: Int = 0,
 )
 
 object Prefs {
@@ -56,7 +57,7 @@ object Prefs {
     private val ROUND = booleanPreferencesKey("round"); private val ARTL = booleanPreferencesKey("artl")
     private val UNPLUG = booleanPreferencesKey("unplug"); private val LYFOLD = stringPreferencesKey("lyfolder")
     private val GRID = intPreferencesKey("grid")
-    private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track"); private val LOOK = stringPreferencesKey("look"); private val EXCL = stringPreferencesKey("excl"); private val HID = booleanPreferencesKey("hid")
+    private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track"); private val LOOK = stringPreferencesKey("look"); private val EXCL = stringPreferencesKey("excl"); private val HID = booleanPreferencesKey("hid"); private val HSORT = intPreferencesKey("hsort")
 
     val settings: Flow<Settings> get() = ctx.ds.data.map { p ->
         val d = Settings()
@@ -67,7 +68,7 @@ object Prefs {
             p[BASS] ?: d.bass, p[VIRT] ?: d.virtualizer, p[MINLEN] ?: d.minLenSec, p[SORT] ?: d.sort,
             p[ROUND] ?: d.roundArt, p[ARTL] ?: d.artInLists, p[UNPLUG] ?: d.pauseOnUnplug,
             p[LYFOLD] ?: d.lyricsFolder, p[GRID] ?: d.gridColumns,
-            p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck, p[LOOK] ?: d.look, p[EXCL] ?: d.excluded, p[HID] ?: d.showHidden,
+            p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck, p[LOOK] ?: d.look, p[EXCL] ?: d.excluded, p[HID] ?: d.showHidden, p[HSORT] ?: d.homeSort,
         )
     }
 
@@ -100,4 +101,5 @@ object Prefs {
     suspend fun setLook(v: String) = edit { it[LOOK] = v }
     suspend fun setExcluded(v: String) = edit { it[EXCL] = v }
     suspend fun setShowHidden(v: Boolean) = edit { it[HID] = v }
+    suspend fun setHomeSort(v: Int) = edit { it[HSORT] = v }
 }

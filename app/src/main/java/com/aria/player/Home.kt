@@ -58,6 +58,7 @@ fun greeting(): String {
 @Composable
 fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val all = Library.songs
     val ver = History.version
     val recent = remember(all, ver) { History.recent(12) }
@@ -162,16 +163,63 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
             item { Box(Modifier.heightIn(max = 600.dp)) { PlaylistsPane(s) { onOpen(Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it)) } } }
         }
         if (chip != 2) {
-            item { SectionTitle(tr("All songs", "كل الأغاني", "كل الأغاني") + " (${all.size})") }
-            itemsIndexed(all, key = { _, song -> "all${song.id}" }) { i, song ->
+            val sortNames = listOf(
+                tr("Recently added", "المضاف حديثا", "اللي اتضاف جديد"), tr("A to Z", "من أ إلى ي", "من أ لـ ي"), tr("Z to A", "من ي إلى أ", "من ي لـ أ"),
+                tr("Most played", "الأكثر استماعا", "أكتر حاجة بتسمعها"), tr("Artist", "الفنان", "الفنان"), tr("Duration", "المدة", "المدة"), tr("Album", "الألبوم", "الألبوم"),
+            )
+            val sortedAll = remember(all, s.homeSort, ver) {
+                when (s.homeSort) {
+                    1 -> all.sortedBy { it.title.lowercase() }
+                    2 -> all.sortedByDescending { it.title.lowercase() }
+                    3 -> all.sortedByDescending { History.counts[it.id] ?: 0 }
+                    4 -> all.sortedWith(compareBy({ it.artist.lowercase() }, { it.title.lowercase() }))
+                    5 -> all.sortedByDescending { it.durationMs }
+                    6 -> all.sortedWith(compareBy({ it.album.lowercase() }, { it.title.lowercase() }))
+                    else -> all.sortedByDescending { it.dateAdded }
+                }
+            }
+            item {
+                var menu by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 22.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("All songs", "كل الأغاني", "كل الأغاني"), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(tr("${all.size} songs", "${all.size} أغنية", "${all.size} أغنية"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Box {
+                        AssistChip({ menu = true }, label = { Text(sortNames[s.homeSort.coerceIn(0, 6)], maxLines = 1, softWrap = false) },
+                            leadingIcon = { Icon(Icons.Rounded.SwapVert, null, Modifier.size(18.dp)) }, shape = RoundedCornerShape(50))
+                        DropdownMenu(menu, { menu = false }) {
+                            sortNames.forEachIndexed { i, n ->
+                                DropdownMenuItem({ Text(n) }, { menu = false; scope.launch { Prefs.setHomeSort(i) } },
+                                    leadingIcon = { if (s.homeSort == i) Icon(Icons.Rounded.Check, null) })
+                            }
+                        }
+                    }
+                }
+            }
+            itemsIndexed(sortedAll, key = { _, song -> "all${song.id}" }) { i, song ->
                 val playing = Player.current?.id == song.id
-                ListItem(
-                    headlineContent = { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground) },
-                    supportingContent = { Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingContent = { if (s.artInLists) Artwork(song, Modifier.size(52.dp), 128, s.roundArt) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { Player.play(all, i) },
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (playing) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                        .retroDecor(LocalLook.current, RoundedCornerShape(14.dp))
+                        .clickable { Player.play(sortedAll, i) }.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (s.artInLists) { Artwork(song, Modifier.size(52.dp), 128, s.roundArt); Spacer(Modifier.width(12.dp)) }
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                            color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
+                        Text("${song.artist} · ${song.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (s.homeSort == 3) tr("${History.counts[song.id] ?: 0} plays", "${History.counts[song.id] ?: 0} مرة", "${History.counts[song.id] ?: 0} مرة")
+                        else "%d:%02d".format(song.durationMs / 60000, song.durationMs / 1000 % 60),
+                        fontSize = 12.sp, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
