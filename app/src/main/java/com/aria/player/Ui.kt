@@ -246,12 +246,12 @@ fun Avatar(s: Settings, size: Dp, onClick: (() -> Unit)? = null) {
 @Composable
 fun SectionCard(q: String, title: String, icon: AI, keys: String, content: @Composable ColumnScope.() -> Unit) {
     if (q.isNotBlank() && !(title + " " + keys).contains(q.trim(), ignoreCase = true)) return
-    Column(Modifier.padding(top = Space.xl).fillMaxWidth().padding(bottom = Space.s)) {
-        Box(Modifier.padding(horizontal = Space.margin).fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)))
-        Row(Modifier.padding(start = Space.margin, end = Space.margin, top = Space.l, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.padding(top = 34.dp).fillMaxWidth().padding(bottom = Space.s)) {
+        Box(Modifier.padding(horizontal = Space.margin).fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)))
+        Row(Modifier.padding(start = Space.margin, end = Space.margin, top = Space.l, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             AIcon(icon, tint = MaterialTheme.colorScheme.primary, size = 18.dp)
             Spacer(Modifier.width(Space.s))
-            Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+            Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, letterSpacing = 2.4.sp, color = MaterialTheme.colorScheme.primary, maxLines = 1)
         }
         content()
     }

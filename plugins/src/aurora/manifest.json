@@ -1,0 +1,16 @@
+{
+ "id": "aurora",
+ "name": "Aurora",
+ "type": "trail",
+ "author": "Bocchi (original)",
+ "colors": [
+  "#30D5C8",
+  "#34C759",
+  "#0A84FF",
+  "#5E5CE6",
+  "#BF5AF2"
+ ],
+ "thickness": 0.9,
+ "wave": 0.14,
+ "anchor": "seekbar-progress"
+}

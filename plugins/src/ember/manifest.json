@@ -1,0 +1,14 @@
+{
+ "id": "ember",
+ "name": "Ember",
+ "type": "trail",
+ "author": "Bocchi (original)",
+ "colors": [
+  "#FF453A",
+  "#FF9F0A",
+  "#FFD60A"
+ ],
+ "thickness": 1.0,
+ "wave": 0.10,
+ "anchor": "seekbar-progress"
+}

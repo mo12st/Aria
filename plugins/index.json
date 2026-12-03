@@ -18,6 +18,24 @@
    "url": "https://github.com/mo12st/Aria/releases/download/plugins-v1/rainbow-trail.zip",
    "sha256": "a1677dbad7e2bf3df7a2c2afbbf448141da81649e91606ec6e7bc95bba0f6a7f",
    "bytes": 307
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora",
+   "type": "trail",
+   "description": "A calm northern-lights trail behind the seek bar.",
+   "url": "https://github.com/mo12st/Aria/releases/download/plugins-v1/aurora.zip",
+   "sha256": "286f7b57c452d759cfd40a51f3d47931465d411abb667aa670b183afb4be2938",
+   "bytes": 287
+  },
+  {
+   "id": "ember",
+   "name": "Ember",
+   "type": "trail",
+   "description": "A warm ember glow trailing the seek bar.",
+   "url": "https://github.com/mo12st/Aria/releases/download/plugins-v1/ember.zip",
+   "sha256": "fcb30e453e43e2afcf89627c607cc900d55152c663b723e39c22f08d724d5f17",
+   "bytes": 269
   }
  ]
 }
