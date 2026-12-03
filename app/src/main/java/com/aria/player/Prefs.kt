@@ -47,6 +47,11 @@ data class Settings(
     val profilePhoto: String = "",
     val pluginsOn: String = "",
     val translateFirst: Boolean = false,
+    val eqOn: Boolean = false,
+    val eqPreset: Int = -1,
+    val eqBands: String = "",
+    val normalize: Boolean = false,
+    val normGain: Int = 300,
 )
 
 object Prefs {
@@ -76,6 +81,7 @@ object Prefs {
             p[ROUND] ?: d.roundArt, p[ARTL] ?: d.artInLists, p[UNPLUG] ?: d.pauseOnUnplug,
             p[LYFOLD] ?: d.lyricsFolder, p[GRID] ?: d.gridColumns,
             p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck, p[LOOK] ?: d.look, p[EXCL] ?: d.excluded, p[HID] ?: d.showHidden, p[HSORT] ?: d.homeSort, p[TRPROV] ?: d.translateProvider, p[TRONL] ?: d.translateOnlineAck, p[PNAME] ?: d.profileName, p[PPHOTO] ?: d.profilePhoto, p[PLON] ?: d.pluginsOn, p[TRFIRST] ?: d.translateFirst,
+            p[EQON] ?: d.eqOn, p[EQPRESET] ?: d.eqPreset, p[EQBANDS] ?: d.eqBands, p[NORM] ?: d.normalize, p[NORMGAIN] ?: d.normGain,
         )
     }
 
@@ -115,6 +121,11 @@ object Prefs {
     suspend fun setProfileName(v: String) = edit { it[PNAME] = v }
     suspend fun setProfilePhoto(v: String) = edit { it[PPHOTO] = v }
     suspend fun setTranslateOnlineAck(v: Boolean) = edit { it[TRONL] = v }
+    suspend fun setEqOn(v: Boolean) = edit { it[EQON] = v }
+    suspend fun setEqPreset(v: Int) = edit { it[EQPRESET] = v }
+    suspend fun setEqBands(v: String) = edit { it[EQBANDS] = v }
+    suspend fun setNormalize(v: Boolean) = edit { it[NORM] = v }
+    suspend fun setNormGain(v: Int) = edit { it[NORMGAIN] = v }
 
     private val SKIP_BACKUP = setOf("pphoto", "plon")
 

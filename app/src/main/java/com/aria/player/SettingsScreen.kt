@@ -36,6 +36,8 @@ private fun Section(title: String) {
     Text(title, Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
 }
 
+private fun fmtFreq(mHz: Int) = if (mHz >= 1_000_000) "${'$'}{mHz / 1_000_000} kHz" else "${'$'}{mHz / 1000} Hz"
+
 @Composable
 private fun RowIconBox(k: AI) {
     Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)), contentAlignment = Alignment.Center) {
@@ -209,11 +211,34 @@ item { SectionCard(q, tr("Playback", "التشغيل"), AI.Play, "playback speed
                 SwitchRow(AI.Pause, tr("Pause when headphones unplug", "إيقاف مؤقت عند فصل السماعة"), null, s.pauseOnUnplug) { scope.launch { Prefs.setPauseOnUnplug(it) } }
 
 } }
-item { SectionCard(q, tr("Sound", "الصوت"), AI.Eq, "sound bass virtualizer equalizer") {
-                SliderRow(AI.Eq, tr("Bass boost", "تعزيز الباس"), s.bass.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setBass(it.toInt()) } }
-                SliderRow(AI.Eq, tr("Virtualizer (surround)", "المحيط الافتراضي"), s.virtualizer.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setVirtualizer(it.toInt()) } }
-                Text(tr("Bass and virtualizer depend on your device. A full equalizer opens from the player.", "الباس والمحيط يعتمدان على جهازك. المعادل الكامل يُفتح من المشغل."),
-                    Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+item { SectionCard(q, tr("Sound", "الصوت"), AI.Eq, "sound audio equalizer bass virtualizer normalize volume output gapless") {
+                LaunchedEffect(Unit) { AudioFxInfo.probe() }
+                if (AudioFxInfo.probed && !AudioFxInfo.eqSupported) {
+                    Text(tr("This device has no equalizer effect, so the controls stay hidden.", "هذا الجهاز لا يوفر معادل صوت، لذا تبقى عناصر التحكم مخفية.", "الجهاز ده مفيهوش إكولايزر، فأدوات التحكم مخفية."),
+                        Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    SwitchRow(AI.Eq, tr("Equalizer", "المعادل", "الإكولايزر"), null, s.eqOn) { scope.launch { Prefs.setEqOn(it) } }
+                    if (s.eqOn) {
+                        val presets = AudioFxInfo.eqPresets
+                        if (presets.isNotEmpty()) ChoiceRow(AI.Eq, tr("Preset", "النمط", "النمط"), presets + tr("Custom", "مخصص", "مخصص"), if (s.eqPreset in presets.indices) s.eqPreset else presets.size) { i -> scope.launch { Prefs.setEqPreset(if (i >= presets.size) -1 else i) } }
+                        if (s.eqPreset !in presets.indices && AudioFxInfo.eqBandCount > 0) {
+                            val levels = remember(s.eqBands) { s.eqBands.split(",").mapNotNull { it.trim().toIntOrNull() } }
+                            AudioFxInfo.eqFreqs.forEachIndexed { b, f ->
+                                SliderRow(AI.Eq, fmtFreq(f), (levels.getOrNull(b) ?: 0).toFloat(), AudioFxInfo.eqMinLevel.toFloat()..AudioFxInfo.eqMaxLevel.toFloat(), 0, { "%+.1f dB".format(it / 100f) }) { v -> scope.launch { val l = levels.toMutableList(); while (l.size < AudioFxInfo.eqBandCount) l.add(0); l[b] = v.toInt(); Prefs.setEqBands(l.joinToString(",")) } }
+                            }
+                        }
+                    }
+                }
+                if (!AudioFxInfo.probed || AudioFxInfo.bassSupported) SliderRow(AI.Eq, tr("Bass boost", "تعزيز الباس"), s.bass.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setBass(it.toInt()) } }
+                else Text(tr("Bass boost is not supported on this device.", "تعزيز الباس غير مدعوم على هذا الجهاز.", "تعزيز الباس مش مدعوم على الجهاز ده."), Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!AudioFxInfo.probed || AudioFxInfo.virtSupported) SliderRow(AI.Eq, tr("Virtualizer (surround)", "المحيط الافتراضي"), s.virtualizer.toFloat(), 0f..1000f, 0, { "${it.toInt() / 10}%" }) { scope.launch { Prefs.setVirtualizer(it.toInt()) } }
+                else Text(tr("Virtualizer is not supported on this device.", "المحيط الافتراضي غير مدعوم على هذا الجهاز.", "المحيط الافتراضي مش مدعوم على الجهاز ده."), Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!AudioFxInfo.probed || AudioFxInfo.loudnessSupported) {
+                    SwitchRow(AI.Eq, tr("Volume normalization", "توحيد مستوى الصوت", "توحيد مستوى الصوت"), tr("Boosts quiet songs toward a target level. It is not true ReplayGain.", "يرفع الأغاني الهادئة نحو مستوى مستهدف. ليست معايرة ReplayGain حقيقية.", "بيرفع الأغاني الهادية لمستوى معين. مش ReplayGain حقيقي."), s.normalize) { scope.launch { Prefs.setNormalize(it) } }
+                    if (s.normalize) SliderRow(AI.Eq, tr("Target gain", "الكسب المستهدف", "الكسب المستهدف"), s.normGain.toFloat(), 0f..900f, 0, { "+%.1f dB".format(it / 100f) }) { scope.launch { Prefs.setNormGain(it.toInt()) } }
+                }
+                Text(tr("Gapless playback is always on. The output device (speaker, headphones, Bluetooth) is chosen by Android, not by the app.", "التشغيل المتصل يعمل دائما. جهاز الإخراج (السماعة أو البلوتوث) يختاره أندرويد وليس التطبيق.", "التشغيل المتصل شغال دايما. جهاز الصوت (السماعة أو البلوتوث) أندرويد هو اللي بيختاره مش التطبيق."),
+                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 } }
 item { SectionCard(q, tr("Library", "المكتبة"), AI.Library, "library hidden excluded folders duration") {

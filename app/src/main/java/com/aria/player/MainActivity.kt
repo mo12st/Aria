@@ -87,6 +87,7 @@ fun Root(s: Settings) {
         Prefs.setTheme(ex?.getIntExtra("aria_theme", 2) ?: 2)
         Prefs.setLook(ex?.getStringExtra("aria_look") ?: "streamline")
         Prefs.setLanguage(ex?.getStringExtra("aria_lang") ?: "en")
+        if (ex?.getBooleanExtra("aria_eq", false) == true) { Prefs.setEqOn(true); Prefs.setEqPreset(-1); Prefs.setBass(400); Prefs.setNormalize(true) }
         Demo.lyrics = ex?.getBooleanExtra("aria_lyrics", true)
         val songs = Library.songs
         History.seedDemo(songs)

@@ -1,6 +1,8 @@
 package com.aria.player
 
 import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -10,6 +12,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import kotlinx.coroutines.CoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -20,9 +25,12 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private var bassFx: BassBoost? = null
     private var virtFx: Virtualizer? = null
+    private var eqFx: Equalizer? = null
+    private var loudFx: LoudnessEnhancer? = null
     private var fxSession = -1
     private var bassLevel = 0
     private var virtLevel = 0
+    private var cur: Settings = Settings()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun onCreate() {
@@ -39,12 +47,13 @@ class PlaybackService : MediaSessionService() {
             override fun onAudioSessionIdChanged(audioSessionId: Int) { setupFx(audioSessionId) }
         })
         setupFx(player.audioSessionId)
+        AudioFxInfo.probe()
         scope.launch {
             Prefs.settings.collect { s ->
                 player.playbackParameters = PlaybackParameters(s.speed)
                 player.skipSilenceEnabled = s.skipSilence
                 player.setHandleAudioBecomingNoisy(s.pauseOnUnplug)
-                bassLevel = s.bass; virtLevel = s.virtualizer
+                bassLevel = s.bass; virtLevel = s.virtualizer; cur = s
                 applyFx()
             }
         }
@@ -53,15 +62,32 @@ class PlaybackService : MediaSessionService() {
     private fun setupFx(id: Int) {
         if (id == C.AUDIO_SESSION_ID_UNSET || id == fxSession) return
         fxSession = id
-        try { bassFx?.release(); virtFx?.release() } catch (_: Exception) {}
+        try { bassFx?.release(); virtFx?.release(); eqFx?.release(); loudFx?.release() } catch (_: Exception) {}
         bassFx = try { BassBoost(0, id) } catch (_: Exception) { null }
         virtFx = try { Virtualizer(0, id) } catch (_: Exception) { null }
+        eqFx = try { Equalizer(0, id) } catch (_: Exception) { null }
+        loudFx = try { LoudnessEnhancer(id) } catch (_: Exception) { null }
         applyFx()
     }
 
     private fun applyFx() {
         try { bassFx?.let { it.setStrength(bassLevel.toShort()); it.enabled = bassLevel > 0 } } catch (_: Exception) {}
         try { virtFx?.let { it.setStrength(virtLevel.toShort()); it.enabled = virtLevel > 0 } } catch (_: Exception) {}
+        try {
+            eqFx?.let { e ->
+                val n = e.numberOfBands.toInt()
+                if (cur.eqOn) {
+                    if (cur.eqPreset >= 0 && cur.eqPreset < e.numberOfPresets) e.usePreset(cur.eqPreset.toShort())
+                    else {
+                        val levels = cur.eqBands.split(",").mapNotNull { it.trim().toIntOrNull() }
+                        val lo = e.bandLevelRange[0].toInt(); val hi = e.bandLevelRange[1].toInt()
+                        for (b in 0 until n) e.setBandLevel(b.toShort(), (levels.getOrNull(b) ?: 0).coerceIn(lo, hi).toShort())
+                    }
+                }
+                e.enabled = cur.eqOn
+            }
+        } catch (_: Exception) {}
+        try { loudFx?.let { it.setTargetGain(cur.normGain); it.enabled = cur.normalize } } catch (_: Exception) {}
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -73,9 +99,33 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         scope.cancel()
-        try { bassFx?.release(); virtFx?.release() } catch (_: Exception) {}
+        try { bassFx?.release(); virtFx?.release(); eqFx?.release(); loudFx?.release() } catch (_: Exception) {}
         session?.release(); session = null
         player.release()
         super.onDestroy()
+    }
+}
+
+/** Probes which platform audio effects this device supports (queried once on the global mix). */
+object AudioFxInfo {
+    var probed by mutableStateOf(false); private set
+    var eqSupported = false; var eqPresets: List<String> = emptyList()
+    var eqBandCount = 0; var eqFreqs: List<Int> = emptyList()
+    var eqMinLevel = -1500; var eqMaxLevel = 1500
+    var bassSupported = false; var virtSupported = false; var loudnessSupported = false
+    fun probe() {
+        if (probed) return; probed = true
+        try {
+            val e = Equalizer(0, 0)
+            eqSupported = true
+            eqPresets = (0 until e.numberOfPresets).map { e.getPresetName(it.toShort()) }
+            eqBandCount = e.numberOfBands.toInt()
+            eqFreqs = (0 until e.numberOfBands).map { e.getCenterFreq(it.toShort()) }
+            eqMinLevel = e.bandLevelRange[0].toInt(); eqMaxLevel = e.bandLevelRange[1].toInt()
+            e.release()
+        } catch (_: Exception) {}
+        try { val b = BassBoost(0, 0); bassSupported = b.strengthSupported; b.release() } catch (_: Exception) {}
+        try { val v = Virtualizer(0, 0); virtSupported = v.strengthSupported; v.release() } catch (_: Exception) {}
+        try { val l = LoudnessEnhancer(0); loudnessSupported = true; l.release() } catch (_: Exception) {}
     }
 }

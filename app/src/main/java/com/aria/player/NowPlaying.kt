@@ -194,16 +194,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 }, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.translateOn), box = 46.dp)
                 IconPill(AI.AddList, { dialog = "playlist" }, tint = dim, bg = chipBg(false), box = 46.dp)
                 IconPill(AI.Moon, { dialog = "sleep" }, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim, bg = chipBg(Player.sleepEndsAt > 0), box = 46.dp)
-                IconPill(AI.Eq, {
-                    try {
-                        ctx.startActivity(Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
-                            putExtra(AudioEffect.EXTRA_PACKAGE_NAME, ctx.packageName)
-                            putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-                        })
-                    } catch (_: Exception) {
-                        Toast.makeText(ctx, tr0(ctx, "No system equalizer found", "لا يوجد معادل صوت في النظام"), Toast.LENGTH_SHORT).show()
-                    }
-                }, tint = dim, bg = chipBg(false), box = 46.dp)
+                IconPill(AI.Eq, { scope.launch { Prefs.setEqOn(!s.eqOn) } }, tint = if (s.eqOn) MaterialTheme.colorScheme.primary else dim, bg = chipBg(s.eqOn), box = 46.dp)
             }
         }
     }
