@@ -68,6 +68,31 @@ class PresetDspTest {
         var maxd = 0f; for (i in a.indices) maxd = maxOf(maxd, kotlin.math.abs(a[i] - b[i])); assertTrue("diff $maxd", maxd < 1f)
     }
 
+    private fun lrRatios(d8: Int, secs: Double): Pair<Double, Double> {
+        val b = tone(1000.0, secs); PresetDsp(sr, Presets.EIGHT_D, d8).process(b, b.size / 2); val w = sr / 4
+        var mx = 0.0; var mn = 1e9; var i = 0
+        while (i + w <= b.size / 2) { val r = rms(b, 0, i, i + w) / (rms(b, 1, i, i + w) + 1e-9); mx = maxOf(mx, r); mn = minOf(mn, r); i += w }
+        return mn to mx
+    }
+
+    @Test fun eightDModesAreDistinct() {
+        val (earMin, earMax) = lrRatios(EightD.EAR, 8.0)
+        assertTrue("ear $earMin..$earMax", earMax > 3 && earMin < 0.33)
+        val (arMin, arMax) = lrRatios(EightD.AROUND, 8.0)
+        assertTrue("around $arMin..$arMax", arMax > 2 && arMin < 0.5)
+        val (bhMin, bhMax) = lrRatios(EightD.BEHIND, 8.0)
+        assertTrue("behind $bhMin..$bhMax stays near centre", bhMax < 2.0 && bhMin > 0.5)
+        val (osMin, osMax) = lrRatios(EightD.OUTSIDE, 4.0)
+        assertTrue("outside $osMin..$osMax stays near centre", osMax < 1.6 && osMin > 0.6)
+        // behind is darker than outside/front: less 8 kHz energy
+        fun hi(m: Int): Double { val b = tone(8000.0, 1.0); PresetDsp(sr, Presets.EIGHT_D, m).process(b, b.size / 2); return rms(b, 0, sr / 2, sr) }
+        assertTrue("behind ${hi(EightD.BEHIND)} < outside ${hi(EightD.OUTSIDE)}", hi(EightD.BEHIND) < hi(EightD.OUTSIDE) * 0.7)
+    }
+
+    @Test fun eightDAllModesStayFinite() {
+        for (m in 0 until EightD.COUNT) { val b = tone(300.0, 2.0, 32000.0); PresetDsp(sr, Presets.EIGHT_D, m).process(b, b.size / 2); assertTrue(b.all { it.isFinite() && it in -32768f..32767f }) }
+    }
+
     private fun tailEnergy(mode: Int): Double {
         val n = sr * 3; val b = FloatArray(n * 2); b[0] = 20000f; b[1] = 20000f
         run(mode, b)

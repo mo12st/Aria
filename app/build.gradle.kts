@@ -9,8 +9,8 @@ android {
         applicationId = "com.aria.player"
         minSdk = 26
         targetSdk = 34
-        versionCode = 28
-        versionName = "0.6.2"
+        versionCode = 29
+        versionName = "0.6.3"
     }
     val ksPath = System.getenv("KEYSTORE_PATH")
     if (ksPath != null) {

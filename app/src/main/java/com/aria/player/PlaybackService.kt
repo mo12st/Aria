@@ -65,7 +65,7 @@ class PlaybackService : MediaSessionService() {
                 player.skipSilenceEnabled = s.skipSilence
                 player.setHandleAudioBecomingNoisy(s.pauseOnUnplug)
                 bassLevel = s.bass; virtLevel = s.virtualizer; cur = s
-                SpatialFx.apply(s.spatialOn, s.spatialWidth); PresetFx.apply(s.fxPreset, s.fxIntensity)
+                SpatialFx.apply(s.spatialOn, s.spatialWidth); PresetFx.apply(s.fxPreset, s.fxIntensity, s.eightDMode)
                 applyFx()
             }
         }

@@ -13,6 +13,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tanh
 
+object EightD { const val OUTSIDE = 0; const val AROUND = 1; const val BEHIND = 2; const val EAR = 3; const val SURROUND = 4; const val COUNT = 5 }
+
 /** Sound presets built on our own DSP. Index 0 = off (bit-exact passthrough). */
 object Presets {
     const val OFF = 0; const val RADIO = 1; const val CONCERT = 2; const val EIGHT_D = 3; const val UNDERWATER = 4; const val CATHEDRAL = 5
@@ -77,8 +79,36 @@ private class Allpass(val n: Int, val g: Float) {
     }
 }
 
+/** One moving sound source: pans with interaural level and time difference, darkens when behind. */
+private class Voice(private val sr: Int) {
+    private val voiceA = Voice(sr); private val voiceB = Voice(sr); private val voiceC = Voice(sr)
+    private val splitLow = arrayOf(Biquad.lowpass(250f, sr), Biquad.lowpass(250f, sr))
+    private val decor = Allpass(max(8, (sr * 0.0031f).toInt()), 0.6f)
+    private val preDelay = FloatArray((sr * 0.03f).toInt() + 2); private var pdPos = 0
+    var outL = 0f; var outR = 0f
+    private fun tap(buf: FloatArray, d: Float): Float {
+        val i0 = (dpos - d.toInt() + delayLen) % delayLen
+        val i1 = (i0 - 1 + delayLen) % delayLen
+        val fr = d - d.toInt()
+        return buf[i0] * (1 - fr) + buf[i1] * fr
+    }
+    /** p: -1 left .. +1 right. back: 0 front .. 1 directly behind. */
+    fun process(m: Float, s: Float, p: Float, back: Float, side: Float, darkK: Float = 0.14f) {
+        val th = (p + 1f) * (PI / 4).toFloat()
+        dl[dpos] = m * cos(th) * 1.4142f; dr[dpos] = m * sin(th) * 1.4142f
+        val maxD = (0.0009f * sr).coerceAtMost(delayLen - 2f)
+        var xl = tap(dl, max(0f, p) * maxD) + s * (side + 0.2f * p)
+        var xr = tap(dr, max(0f, -p) * maxD) - s * (side - 0.2f * p)
+        dpos = (dpos + 1) % delayLen
+        lpL += (xl - lpL) * darkK; lpR += (xr - lpR) * darkK
+        xl += (lpL - xl) * back * 0.9f; xr += (lpR - xr) * back * 0.9f
+        val dist = 1f - 0.3f * back
+        outL = xl * dist; outR = xr * dist
+    }
+}
+
 /** Pure-Kotlin DSP core (no Android types) so it can be unit tested. Samples are 16-bit-scale floats, interleaved stereo. */
-class PresetDsp(private val sr: Int, val mode: Int) {
+class PresetDsp(private val sr: Int, val mode: Int, val d8: Int = 1) {
     private val radioHp = arrayOf(Biquad.highpass(380f, sr), Biquad.highpass(380f, sr))
     private val radioLp = arrayOf(Biquad.lowpass(2800f, sr), Biquad.lowpass(2800f, sr))
     private val uwLp = arrayOf(Array(2) { Biquad.lowpass(450f, sr) }, Array(2) { Biquad.lowpass(450f, sr) })
@@ -162,39 +192,61 @@ class PresetDsp(private val sr: Int, val mode: Int) {
                     or = r * dry + sr2 * wet * 2.2f
                 }
                 Presets.EIGHT_D -> {
-                    val ang = 2.0 * PI * (t++) / (sr * 6.0)    // one full turn every 6 seconds
-                    val p = sin(ang).toFloat()                  // -1 left .. +1 right (full range)
-                    val front = cos(ang).toFloat()              // >0 in front, <0 behind
                     val m = (l + r) * 0.5f; val s = (l - r) * 0.5f
-                    val th = (p + 1f) * (PI / 4).toFloat()
-                    val gl = (cos(th) * 1.4142f); val gr = (sin(th) * 1.4142f)
-                    dl[dpos] = m * gl; dr[dpos] = m * gr
-                    val maxD = (0.0009f * sr).coerceAtMost(delayLen - 2f)
-                    val dL = max(0f, p) * maxD; val dR = max(0f, -p) * maxD
-                    fun tap(buf: FloatArray, d: Float): Float {
-                        val i0 = (dpos - d.toInt() + delayLen) % delayLen
-                        val i1 = (i0 - 1 + delayLen) % delayLen
-                        val fr = d - d.toInt()
-                        return buf[i0] * (1 - fr) + buf[i1] * fr
+                    val ti = (t++).toDouble() / sr
+                    var xl: Float; var xr: Float; var room: Float
+                    when (d8) {
+                        EightD.OUTSIDE -> {
+                            // fixed source in front, slightly away: pre-delayed room, softened highs, narrow image
+                            preDelay[pdPos] = m; val pd = preDelay[(pdPos + 1) % preDelay.size]; pdPos = (pdPos + 1) % preDelay.size
+                            voiceA.process(m * 0.8f, s, 0f, 0.25f, 0.45f, 0.2f)
+                            xl = voiceA.outL; xr = voiceA.outR
+                            val inp = pd * 0.5f
+                            var sl = 0f; var sr2 = 0f
+                            for (c in combsL) sl += c.process(inp * 0.25f)
+                            for (c in combsR) sr2 += c.process(inp * 0.25f)
+                            xl += sl * wet * 3.2f; xr += sr2 * wet * 3.2f
+                            room = 0f
+                        }
+                        EightD.AROUND -> {
+                            val ang = 2.0 * PI * ti / 6.0
+                            voiceA.process(m, s, sin(ang).toFloat(), max(0f, -cos(ang).toFloat()), 0.25f)
+                            xl = voiceA.outL; xr = voiceA.outR; room = wet * (0.8f + 1.6f * max(0f, -cos(ang).toFloat()))
+                        }
+                        EightD.BEHIND -> {
+                            // parked behind the head with a slow sway
+                            val p = (0.3 * sin(2.0 * PI * ti / 7.0)).toFloat()
+                            voiceA.process(m, s, p, 1f, 0.15f, 0.09f)
+                            xl = voiceA.outL; xr = voiceA.outR; room = wet * 2.6f
+                        }
+                        EightD.EAR -> {
+                            // hard ping-pong between the ears, no front/back colouring
+                            val tri = (2.0 / PI * Math.asin(sin(2.0 * PI * ti / 4.0))).toFloat()
+                            voiceA.process(m, s * 0.5f, tri, 0f, 0.1f)
+                            xl = voiceA.outL * 1.1f; xr = voiceA.outR * 1.1f; room = 0f
+                        }
+                        else -> {
+                            // full surround: bass stays centred, mids circle one way, highs the other way, sides decorrelated
+                            val low = splitLow[1].process(splitLow[0].process(m)); val hi = m - low
+                            val a1 = 2.0 * PI * ti / 7.0; val a2 = -2.0 * PI * ti / 4.5 + 2.0
+                            voiceA.process(hi * 0.65f, 0f, sin(a1).toFloat(), max(0f, -cos(a1).toFloat()), 0f)
+                            voiceB.process(hi * 0.65f, 0f, sin(a2).toFloat(), max(0f, -cos(a2).toFloat()), 0f)
+                            val sd = decor.process(s) * 1.1f
+                            xl = voiceA.outL + voiceB.outL + low * 0.9f + sd * 0.6f
+                            xr = voiceA.outR + voiceB.outR + low * 0.9f - sd * 0.6f
+                            room = wet * 2.2f
+                        }
                     }
-                    // the side signal swings with the sound too, so the movement is inside the mix, not just at the edges
-                    var xl = tap(dl, dL) + s * (0.25f + 0.2f * p); var xr = tap(dr, dR) - s * (0.25f - 0.2f * p)
-                    dpos = (dpos + 1) % delayLen
-                    // behind you: darker, quieter. In front: bright and full.
-                    val kk = 0.14f; lpL += (xl - lpL) * kk; lpR += (xr - lpR) * kk
-                    val back = max(0f, -front)
-                    xl += (lpL - xl) * back * 0.9f; xr += (lpR - xr) * back * 0.9f
-                    val dist = 1f - 0.3f * back
-                    xl *= dist; xr *= dist
-                    // small room around the sound, more of it when the sound is behind you
-                    val inp = (xl + xr) * 0.5f * 0.25f
-                    var sl = 0f; var sr2 = 0f
-                    for (c in combsL) sl += c.process(inp)
-                    for (c in combsR) sr2 += c.process(inp)
-                    for (a2 in apL) sl = a2.process(sl)
-                    for (a2 in apR) sr2 = a2.process(sr2)
-                    val room = wet * (0.8f + 1.6f * back)
-                    ol = xl * 1.1f + sl * room; or = xr * 1.1f + sr2 * room
+                    if (room > 0f) {
+                        val inp = (xl + xr) * 0.5f * 0.25f
+                        var sl = 0f; var sr2 = 0f
+                        for (c in combsL) sl += c.process(inp)
+                        for (c in combsR) sr2 += c.process(inp)
+                        for (a2 in apL) sl = a2.process(sl)
+                        for (a2 in apR) sr2 = a2.process(sr2)
+                        xl = xl * 1.1f + sl * room; xr = xr * 1.1f + sr2 * room
+                    }
+                    ol = xl; or = xr
                 }
                 Presets.BASS -> {
                     ol = soft(run(bassChain[0], l * 0.7f) * 1.1f); or = soft(run(bassChain[1], r * 0.7f) * 1.1f)
@@ -226,6 +278,8 @@ class PresetDsp(private val sr: Int, val mode: Int) {
 class PresetProcessor : BaseAudioProcessor() {
     @Volatile var mode: Int = Presets.OFF
     @Volatile var intensity: Float = 1f
+    @Volatile var d8: Int = 1
+    private var dspD8 = -1
     private var dsp: PresetDsp? = null
     private var dspMode = -1
     private var rate = 44100
@@ -244,7 +298,7 @@ class PresetProcessor : BaseAudioProcessor() {
         val out = replaceOutputBuffer(remaining).order(ByteOrder.nativeOrder())
         val m = mode
         if (m == Presets.OFF) { out.put(inputBuffer); out.flip(); return }
-        if (dsp == null || dspMode != m) { dsp = PresetDsp(rate, m); dspMode = m }
+        if (dsp == null || dspMode != m || dspD8 != d8) { dsp = PresetDsp(rate, m, d8); dspMode = m; dspD8 = d8 }
         dsp!!.intensity = intensity
         val frames = remaining / 4
         if (scratch.size < frames * 2) scratch = FloatArray(frames * 2)
@@ -261,5 +315,5 @@ class PresetProcessor : BaseAudioProcessor() {
 
 object PresetFx {
     val processor = PresetProcessor()
-    fun apply(mode: Int, intensityPct: Int = 100) { processor.mode = mode.coerceIn(0, Presets.COUNT - 1); processor.intensity = intensityPct.coerceIn(0, 100) / 100f }
+    fun apply(mode: Int, intensityPct: Int = 100, d8: Int = 1) { processor.d8 = d8.coerceIn(0, EightD.COUNT - 1); processor.mode = mode.coerceIn(0, Presets.COUNT - 1); processor.intensity = intensityPct.coerceIn(0, 100) / 100f }
 }
