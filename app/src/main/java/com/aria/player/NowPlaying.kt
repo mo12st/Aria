@@ -81,6 +81,14 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
         value = true to r
     }
 
+    val transState by produceState<TransState>(TransState.Off, lyricsState, s.translateOn, s.translateLang) {
+        val l = lyricsState.second
+        if (!s.translateOn || l == null || song == null) { value = TransState.Off; return@produceState }
+        value = TransState.Loading
+        value = withContext(Dispatchers.IO) { Translator.get(ctx, song, l, s.translateLang) }
+    }
+    var askTranslate by remember { mutableStateOf(false) }
+
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && song != null) scope.launch(Dispatchers.IO) {
             try {
@@ -122,7 +130,7 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (showPane) {
                     LyricsPane(
-                        s, lyricsState.first, lyricsState.second, posState,
+                        s, lyricsState.first, lyricsState.second, posState, transState,
                         onSeek = { Player.seekTo(it) },
                         onSearch = { dialog = "search" },
                         onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -174,6 +182,10 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
                 IconButton({ showPane = !showPane }) {
                     Icon(Icons.Rounded.Lyrics, null, tint = if (showPane) MaterialTheme.colorScheme.primary else dim)
                 }
+                IconButton({
+                    if (s.translateOn) scope.launch { Prefs.setTranslateOn(false) }
+                    else if (s.translateAck) scope.launch { Prefs.setTranslateOn(true) } else askTranslate = true
+                }) { Icon(Icons.Rounded.Translate, null, tint = if (s.translateOn) MaterialTheme.colorScheme.primary else dim) }
                 IconButton({ dialog = "playlist" }) { Icon(Icons.Rounded.PlaylistAdd, null, tint = dim) }
                 IconButton({ dialog = "sleep" }) {
                     Icon(Icons.Rounded.Bedtime, null, tint = if (Player.sleepEndsAt > 0) MaterialTheme.colorScheme.primary else dim)
@@ -191,6 +203,17 @@ fun NowPlaying(s: Settings, onClose: () -> Unit) {
             }
         }
     }
+
+    if (askTranslate) AlertDialog(
+        onDismissRequest = { askTranslate = false },
+        title = { Text(tr("Translate lyrics?", "ترجمة الكلمات؟", "عايز تترجم الكلمات؟")) },
+        text = { Text(tr(
+            "Machine translation runs on your device with Google ML Kit. The first time, it downloads a language model (about 30 MB per language). Translations can be inaccurate, especially for slang and poetry. Change the target language in Settings.",
+            "تعمل الترجمة الآلية على جهازك بواسطة Google ML Kit. في أول مرة سيتم تنزيل نموذج اللغة (حوالي 30 ميغابايت لكل لغة). قد تكون الترجمة غير دقيقة، خاصة مع العامية والشعر. يمكنك تغيير لغة الترجمة من الإعدادات.",
+            "الترجمة آلية وبتشتغل على موبايلك بـ Google ML Kit. أول مرة هتنزّل نموذج اللغة (حوالي 30 ميجا لكل لغة). ممكن تبقى مش دقيقة، خصوصا مع العامية والشعر. تقدر تغيّر لغة الترجمة من الإعدادات.")) },
+        confirmButton = { TextButton({ askTranslate = false; scope.launch { Prefs.setTranslateAck(true); Prefs.setTranslateOn(true) } }) { Text(tr("Turn on", "تشغيل", "شغّل")) } },
+        dismissButton = { TextButton({ askTranslate = false }) { Text(tr("Cancel", "إلغاء", "إلغاء")) } },
+    )
 
     when (dialog) {
         "search" -> if (song != null) LyricsSearchDialog(song, onDismiss = { dialog = "" }) { raw ->
@@ -225,7 +248,7 @@ fun tr0(ctx: android.content.Context, en: String, ar: String) =
 
 @Composable
 fun LyricsPane(
-    s: Settings, done: Boolean, lyrics: Lyrics?, posState: MutableLongState,
+    s: Settings, done: Boolean, lyrics: Lyrics?, posState: MutableLongState, trans: TransState,
     onSeek: (Long) -> Unit, onSearch: () -> Unit, onImport: () -> Unit, onPaste: () -> Unit,
 ) {
     if (!done) { CircularProgressIndicator(color = Color.White); return }
@@ -261,9 +284,17 @@ fun LyricsPane(
                 val dist = if (active < 0) 0 else Math.abs(i - active)
                 LyricLineItem(
                     line, lyrics.lines.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000), dist, synced && active >= 0, size, posState,
+                    (trans as? TransState.Ready)?.lines?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line.text },
                 ) { if (lyrics.synced && line.timeMs >= 0) onSeek(line.timeMs) }
             }
             item {
+                when (trans) {
+                    is TransState.Loading -> Text(tr("Translating…", "جارٍ الترجمة…", "بترجم…"), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    is TransState.Ready -> Text(tr("Machine translation (${trans.engine}). May be inaccurate.", "ترجمة آلية (${trans.engine}). قد تكون غير دقيقة.", "ترجمة آلية (${trans.engine}). ممكن تبقى مش دقيقة."), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    is TransState.Same -> Text(tr("The lyrics are already in the target language.", "الكلمات بنفس لغة الترجمة.", "الكلمات أصلا بنفس لغة الترجمة."), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    is TransState.Error -> Text(tr("Translation failed: ${trans.msg}. Needs internet once to download the model.", "فشلت الترجمة: ${trans.msg}. تحتاج إنترنت مرة واحدة لتنزيل النموذج.", "الترجمة فشلت: ${trans.msg}. محتاج إنترنت مرة واحدة لتنزيل النموذج."), Modifier.padding(top = 16.dp), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    else -> {}
+                }
                 Text(tr("Lyrics: ${lyrics.source}", "الكلمات: ${lyrics.source}", "الكلمات: ${lyrics.source}"), Modifier.padding(top = 24.dp),
                     fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
             }
@@ -297,7 +328,7 @@ private fun karaoke(line: LyricLine, nextTime: Long, pos: Long): AnnotatedString
 
 @Composable
 private fun LyricLineItem(
-    line: LyricLine, nextTime: Long, dist: Int, synced: Boolean, size: Int, pos: MutableLongState, onClick: () -> Unit,
+    line: LyricLine, nextTime: Long, dist: Int, synced: Boolean, size: Int, pos: MutableLongState, sub: String?, onClick: () -> Unit,
 ) {
     val isActive = synced && dist == 0
     val alpha by animateFloatAsState(if (!synced) 0.92f else when (dist) { 0 -> 1f; 1 -> 0.55f; 2 -> 0.4f; else -> 0.28f }, tween(450), label = "a")
@@ -305,18 +336,27 @@ private fun LyricLineItem(
     val blur by animateDpAsState(if (!synced || dist <= 1) 0.dp else (minOf(dist, 5) * 1.1f).dp, tween(450), label = "b")
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val text = if (isActive) karaoke(line, nextTime, pos.longValue) else AnnotatedString(line.text.ifBlank { "\u266A" })
-    Text(
-        text,
+    Column(
         Modifier.fillMaxWidth()
             .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f) }
             .then(if (blur > 0.dp) Modifier.blur(blur) else Modifier)
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 9.dp, horizontal = 2.dp),
-        color = Color.White.copy(alpha = alpha),
-        fontSize = size.sp, lineHeight = (size * 1.25f).sp,
-        fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Start,
-    )
+    ) {
+        Text(
+            text, Modifier.fillMaxWidth(),
+            color = Color.White.copy(alpha = alpha),
+            fontSize = size.sp, lineHeight = (size * 1.25f).sp,
+            fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Start,
+        )
+        if (sub != null) Text(
+            sub, Modifier.fillMaxWidth().padding(top = 3.dp),
+            color = Color.White.copy(alpha = alpha * 0.75f),
+            fontSize = (size * 0.62f).sp, lineHeight = (size * 0.8f).sp,
+            fontWeight = FontWeight.Medium, textAlign = TextAlign.Start,
+        )
+    }
 }
 
 @Composable

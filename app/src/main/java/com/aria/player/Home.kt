@@ -2,6 +2,8 @@ package com.aria.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -60,7 +62,7 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
     val ver = History.version
     val recent = remember(all, ver) { History.recent(12) }
     val most = remember(all, ver) { History.most(12) }
-    val newest = remember(all) { all.sortedByDescending { it.dateAdded }.take(12) }
+    val newest = remember(all) { all.sortedByDescending { it.dateAdded }.take(20) }
     val mixesT = listOf(
         tr("On repeat", "الأكثر تكرارا", "اللي بتسمعه على طول"), tr("Daily Mix", "ميكس اليوم", "ميكس النهارده"),
         tr("Discover", "اكتشف", "اكتشف"), tr("Forgotten favorites", "مفضلات منسية", "أغاني نسيتها"),
@@ -90,9 +92,9 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent)))) {
                 Column {
                     Text(greeting(), Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(tr("All", "الكل", "الكل"), tr("Music", "الموسيقى", "الأغاني"), tr("Playlists", "القوائم", "القوائم")).forEachIndexed { i, n ->
-                            FilterChip(chip == i, { chip = i }, label = { Text(n) }, shape = RoundedCornerShape(50))
+                            FilterChip(chip == i, { chip = i }, label = { Text(n, maxLines = 1, softWrap = false) }, shape = RoundedCornerShape(50))
                         }
                     }
                     Spacer(Modifier.height(6.dp))
@@ -107,7 +109,7 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Artwork(song, Modifier.size(56.dp), 128, false)
-                                    Text(song.title, Modifier.padding(horizontal = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(song.title, Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                             if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -117,6 +119,8 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
+        if (chip != 2) item { SectionTitle(tr("Recently added", "أضيف حديثا", "اتضاف جديد")) }
+        if (chip != 2) item { SongRow(newest, s, null) }
         if (mixes.isNotEmpty() && chip != 1) {
             item { SectionTitle(tr("Made for you", "مختارة لك", "متظبطة ليك")) }
             item {
@@ -153,11 +157,22 @@ fun HomeTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
-        if (chip != 2) item { SectionTitle(tr("Recently added", "أضيف حديثا", "اتضاف جديد")) }
-        if (chip != 2) item { SongRow(newest, s, null) }
         if (chip == 2) {
             item { SectionTitle(tr("Your playlists", "قوائمك", "قوائمك")) }
             item { Box(Modifier.heightIn(max = 600.dp)) { PlaylistsPane(s) { onOpen(Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it)) } } }
+        }
+        if (chip != 2) {
+            item { SectionTitle(tr("All songs", "كل الأغاني", "كل الأغاني") + " (${all.size})") }
+            itemsIndexed(all, key = { _, song -> "all${song.id}" }) { i, song ->
+                val playing = Player.current?.id == song.id
+                ListItem(
+                    headlineContent = { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground) },
+                    supportingContent = { Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingContent = { if (s.artInLists) Artwork(song, Modifier.size(52.dp), 128, s.roundArt) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable { Player.play(all, i) },
+                )
+            }
         }
     }
 }
@@ -313,17 +328,17 @@ fun LibraryTab(s: Settings, onOpen: (Shelf) -> Unit) {
                 }
             }
         }
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(tr("Playlists", "القوائم", "القوائم"), tr("Songs", "الأغاني", "الأغاني"), tr("Albums", "الألبومات", "الألبومات"), tr("Artists", "الفنانون", "الفنانين")).forEachIndexed { i, n ->
-                FilterChip(tab == i, { tab = i }, label = { Text(n) })
+                FilterChip(tab == i, { tab = i }, label = { Text(n, maxLines = 1, softWrap = false) })
             }
         }
         when (tab) {
             0 -> PlaylistsPane(s) { onOpen(Shelf("", "", emptyList(), Color.Transparent, Color.Transparent, it)) }
             1 -> SongList(s, sorted) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button({ Player.play(sorted, 0) }, Modifier.weight(1f)) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(tr("Play", "تشغيل", "شغّل")) }
-                    FilledTonalButton({ Player.play(sorted.shuffled(), 0) }, Modifier.weight(1f)) { Icon(Icons.Rounded.Shuffle, null); Spacer(Modifier.width(6.dp)); Text(tr("Shuffle", "عشوائي", "عشوائي")) }
+                    Button({ Player.play(sorted, 0) }, Modifier.weight(1f)) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(tr("Play", "تشغيل", "شغّل"), maxLines = 1, softWrap = false) }
+                    FilledTonalButton({ Player.play(sorted.shuffled(), 0) }, Modifier.weight(1f)) { Icon(Icons.Rounded.Shuffle, null); Spacer(Modifier.width(6.dp)); Text(tr("Shuffle", "عشوائي", "عشوائي"), maxLines = 1, softWrap = false) }
                 }
             }
             2 -> {
@@ -410,7 +425,7 @@ fun AriaNavBar(tab: Int, onSelect: (Int) -> Unit) {
             Triple(tr("Settings", "الإعدادات", "الإعدادات"), Icons.Rounded.Settings, 3),
         )
         items.forEach { (label, icon, i) ->
-            NavigationBarItem(tab == i, { onSelect(i) }, icon = { Icon(icon, null) }, label = { Text(label, fontSize = 11.sp) })
+            NavigationBarItem(tab == i, { onSelect(i) }, icon = { Icon(icon, null) }, label = { Text(label, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) })
         }
     }
 }

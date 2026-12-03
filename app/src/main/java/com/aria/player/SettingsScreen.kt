@@ -56,7 +56,7 @@ private fun ChoiceRow(title: String, options: List<String>, selected: Int, onSel
         Text(title)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEachIndexed { i, n -> FilterChip(selected == i, { onSelect(i) }, label = { Text(n) }) }
+            options.forEachIndexed { i, n -> FilterChip(selected == i, { onSelect(i) }, label = { Text(n, maxLines = 1, softWrap = false) }) }
         }
     }
 }
@@ -125,6 +125,8 @@ fun SettingsScreen(s: Settings, onBack: () -> Unit) {
                 SwitchRow(tr("Show lyrics in player", "عرض الكلمات في المشغل"), null, s.showLyrics) { scope.launch { Prefs.setShowLyrics(it) } }
                 SwitchRow(tr("Highlight current line", "تمييز السطر الحالي"), tr("Follows the song when the lyrics have timestamps", "يتبع الأغنية عند وجود توقيت"), s.lyricsSync) { scope.launch { Prefs.setLyricsSync(it) } }
                 SwitchRow(tr("Find lyrics online automatically", "البحث عن الكلمات تلقائيا"), tr("Uses LRCLIB when none are found locally. Results are saved for offline use.", "يستخدم LRCLIB عند عدم وجودها محليا. تُحفظ النتائج للاستخدام دون إنترنت."), s.lyricsAuto) { scope.launch { Prefs.setLyricsAuto(it) } }
+                SwitchRow(tr("Translate lyrics", "ترجمة الكلمات", "ترجمة الكلمات"), tr("Machine translation on your device (ML Kit), shown under each line. Also a button in the player.", "ترجمة آلية على جهازك (ML Kit) تظهر تحت كل سطر. وهناك زر في المشغل.", "ترجمة آلية على موبايلك (ML Kit) تحت كل سطر. وفيه زرار في المشغل."), s.translateOn) { scope.launch { Prefs.setTranslateAck(true); Prefs.setTranslateOn(it) } }
+                ChoiceRow(tr("Translate into", "الترجمة إلى", "الترجمة إلى"), Translator.targets.map { it.second }, Translator.targets.indexOfFirst { it.first == s.translateLang }.coerceAtLeast(0)) { scope.launch { Prefs.setTranslateLang(Translator.targets[it].first) } }
                 SliderRow(tr("Lyrics text size", "حجم خط الكلمات"), s.lyricsSize.toFloat(), 14f..40f, 25, { "${it.toInt()} sp" }) { scope.launch { Prefs.setLyricsSize(it.toInt()) } }
                 ListItem(
                     headlineContent = { Text(tr("Lyrics folder", "مجلد الكلمات")) },

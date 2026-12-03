@@ -128,8 +128,8 @@ fun PlaylistScreen(s: Settings, id: String, onBack: () -> Unit) {
                     Text(tr("${songs.size} songs", "${songs.size} أغنية", "${songs.size} أغنية"), color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
                     Spacer(Modifier.height(12.dp))
                     if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button({ Player.play(songs, 0) }) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(tr("Play", "تشغيل", "شغّل")) }
-                        FilledTonalButton({ Player.play(songs.shuffled(), 0) }) { Icon(Icons.Rounded.Shuffle, null); Spacer(Modifier.width(6.dp)); Text(tr("Shuffle", "عشوائي", "عشوائي")) }
+                        Button({ Player.play(songs, 0) }) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(tr("Play", "تشغيل", "شغّل"), maxLines = 1, softWrap = false) }
+                        FilledTonalButton({ Player.play(songs.shuffled(), 0) }) { Icon(Icons.Rounded.Shuffle, null); Spacer(Modifier.width(6.dp)); Text(tr("Shuffle", "عشوائي", "عشوائي"), maxLines = 1, softWrap = false) }
                     }
                 }
             }

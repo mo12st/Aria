@@ -31,6 +31,9 @@ data class Settings(
     val pauseOnUnplug: Boolean = true,
     val lyricsFolder: String = "",
     val gridColumns: Int = 2,
+    val translateOn: Boolean = false,
+    val translateLang: String = "ar",
+    val translateAck: Boolean = false,
 )
 
 object Prefs {
@@ -48,6 +51,7 @@ object Prefs {
     private val ROUND = booleanPreferencesKey("round"); private val ARTL = booleanPreferencesKey("artl")
     private val UNPLUG = booleanPreferencesKey("unplug"); private val LYFOLD = stringPreferencesKey("lyfolder")
     private val GRID = intPreferencesKey("grid")
+    private val TRON = booleanPreferencesKey("tron"); private val TRLANG = stringPreferencesKey("trlang"); private val TRACK = booleanPreferencesKey("track")
 
     val settings: Flow<Settings> get() = ctx.ds.data.map { p ->
         val d = Settings()
@@ -58,6 +62,7 @@ object Prefs {
             p[BASS] ?: d.bass, p[VIRT] ?: d.virtualizer, p[MINLEN] ?: d.minLenSec, p[SORT] ?: d.sort,
             p[ROUND] ?: d.roundArt, p[ARTL] ?: d.artInLists, p[UNPLUG] ?: d.pauseOnUnplug,
             p[LYFOLD] ?: d.lyricsFolder, p[GRID] ?: d.gridColumns,
+            p[TRON] ?: d.translateOn, p[TRLANG] ?: d.translateLang, p[TRACK] ?: d.translateAck,
         )
     }
 
@@ -84,4 +89,7 @@ object Prefs {
     suspend fun setPauseOnUnplug(v: Boolean) = edit { it[UNPLUG] = v }
     suspend fun setLyricsFolder(v: String) = edit { it[LYFOLD] = v }
     suspend fun setGrid(v: Int) = edit { it[GRID] = v }
+    suspend fun setTranslateOn(v: Boolean) = edit { it[TRON] = v }
+    suspend fun setTranslateLang(v: String) = edit { it[TRLANG] = v }
+    suspend fun setTranslateAck(v: Boolean) = edit { it[TRACK] = v }
 }
